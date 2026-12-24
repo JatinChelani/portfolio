@@ -80,7 +80,7 @@ async function load() {
   await Promise.all([track('a', put('backdrop')), track('b', put('card'))]);
   buildInteractives(); ready = true; resize(true); restore();
   await document.fonts.ready;
-  document.body.classList.remove('loading', 'first'); $('#flip').disabled = false; startIntro(); fit();
+  document.body.classList.remove('loading'); $('#flip').disabled = false; startIntro(); fit();
   for (const g of ['bag', 'ribbon', 'mat', 'desk', 'board', 'notebook', 'props', 'detail']) await put(g).catch(e => console.error('texture', g, e));
   await Promise.all(['nbshadow', 'cupshadow'].map(shadow)); wake(2);
 }
