@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { person, projects, about, aboutPanel, notebook } from './content.js';
-import { cardBack, aboutPage, namePage, addSheen } from './print.js';
+import { person, projects, story, diary, diaryText } from './content.js';
+import { cardBack, diaryPage, photoPage, addSheen } from './print.js';
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -45,7 +45,7 @@ const small = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) 
 const texLoader = new THREE.TextureLoader();
 const mats = {}, byGroup = {};
 async function tex(name) {
-  const t = await texLoader.loadAsync(`shared/1/${name}${small ? '-s' : ''}.webp`);
+  const t = await texLoader.loadAsync(`shared/3/${name}${small ? '-s' : ''}.webp`);
   t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return t;
 }
@@ -61,13 +61,13 @@ async function load() {
   const track = (k, p) => p.then(r => { pct[k] = 1; showLoad(); return r; });
   pct.glb = 0;
   const [gltf, d] = await Promise.all([
-    track('glb', gl.loadAsync('shared/1/backpack.glb', e => { if (e.total) { pct.glb = e.loaded / e.total * .9; showLoad(); } })),
-    track('json', fetch('shared/1/scene.json').then(r => r.json())),
+    track('glb', gl.loadAsync('shared/3/backpack.glb', e => { if (e.total) { pct.glb = e.loaded / e.total * .9; showLoad(); } })),
+    track('json', fetch('shared/3/scene.json').then(r => r.json())),
   ]);
   data = d; HINGE = d.hinge[0];
   gltf.scene.traverse(o => { obj[o.name] = o; if (o.isMesh) { const g = groupOf(o.name); (byGroup[g] ||= []).push(o); o.visible = false; } });
   scene.add(gltf.scene);
-  const put = async g => { if (g === 'notebook') { dots = await texLoader.loadAsync('shared/1/paper.webp'); dots.flipY = false; dots.colorSpace = THREE.SRGBColorSpace; dots.anisotropy = 4; } const t = await (early[g] || tex(g)); renderer.initTexture(t); applyGroup(g, t); wake(); };
+  const put = async g => { if (g === 'notebook') { dots = await texLoader.loadAsync('shared/3/paper.webp'); dots.flipY = false; dots.colorSpace = THREE.SRGBColorSpace; dots.anisotropy = 4; } const t = await (early[g] || tex(g)); renderer.initTexture(t); applyGroup(g, t); wake(); };
   await Promise.all([track('a', put('backdrop')), track('b', put('card'))]);
   buildInteractives(); ready = true; resize(true); restore();
   await document.fonts.ready;
@@ -79,13 +79,12 @@ async function load() {
 function applyGroup(g, map) {
   const m = mats[g] = new THREE.MeshBasicMaterial({ map, toneMapped: false });
   for (const o of byGroup[g] || []) {
-    o.material = g === 'ribbon' ? m.clone() : m; o.visible = true; o.frustumCulled = !o.morphTargetInfluences;
+    o.material = g === 'ribbon' ? m.clone() : m; if (g === 'ribbon') o.material.side = THREE.DoubleSide; o.visible = true; o.frustumCulled = !o.morphTargetInfluences;
     if (o.name === 'ID_Card_Window') addSheen(o);
     if (o.name.startsWith('NB_Leaf')) leaf(o, map);
-    if (o.name === 'NB_Tape') { o.material = m.clone(); o.material.transparent = true; o.material.opacity = .82; o.renderOrder = 2; }
-    if (o.name === 'NB_Photo') { o.material = m.clone(); prints.photo.then(t => { o.material.map = t; o.material.color.set('#f4ece2'); o.material.needsUpdate = true; wake(); }, () => {}); }
+    if (/^NB_(Tape|Photo|PhotoCard)$/.test(o.name)) o.visible = false; // the four photos are drawn on the page itself
     if (o.name === 'NB_Page_About') { o.material = m.clone(); prints.about.then(t => { o.material.map = t; o.material.needsUpdate = true; wake(); }); }
-    if (/^NB_(Photo|PhotoCard|Tape|Page_About|Marker)$/.test(o.name)) o.material.side = THREE.DoubleSide;
+    if (/^NB_(Page_About|Marker)$/.test(o.name)) o.material.side = THREE.DoubleSide;
   }
 }
 // A notebook leaf is one sheet: blank paper on its front, the baked page on its back.
@@ -101,7 +100,7 @@ function leaf(o, map) {
 // Baked shadows on the mat, multiplied over it. Notebook: red channel closed, green channel open. Mug: red only.
 const shades = {};
 async function shadow(name) {
-  const [t, r] = await Promise.all([texLoader.loadAsync(`shared/1/${name}.webp`), fetch(`shared/1/${name}.json`).then(r => r.json())]); t.colorSpace = THREE.NoColorSpace;
+  const [t, r] = await Promise.all([texLoader.loadAsync(`shared/3/${name}.webp`), fetch(`shared/3/${name}.json`).then(r => r.json())]); t.colorSpace = THREE.NoColorSpace;
   const [x0, x1, y0, y1] = r, m = shades[name] = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.ShaderMaterial({
     uniforms: { t: { value: t }, p: { value: 0 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
@@ -144,13 +143,7 @@ function buildInteractives() {
   const pg = obj.NB_Page_About, pa = pg.geometry.attributes.position, pu = []; pg.geometry.computeBoundingBox(); const pb = pg.geometry.boundingBox;
   for (let i = 0; i < pa.count; i++) pu.push((pa.getX(i) - pb.min.x) / (pb.max.x - pb.min.x), (pb.max.y - pa.getY(i)) / (pb.max.y - pb.min.y));
   pg.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2));
-  // the taped photo is a tilted rectangle seen from the back of its sheet: find its bottom edge, then lay the portrait along it
-  const ph = obj.NB_Photo, hp = ph.geometry.attributes.position, pts = []; for (let i = 0; i < hp.count; i++) pts.push([hp.getX(i), hp.getY(i)]);
-  const bl = pts.reduce((a, b) => b[0] > a[0] ? b : a), br = pts.reduce((a, b) => b[1] < a[1] ? b : a), len = Math.hypot(br[0] - bl[0], br[1] - bl[1]), ex = [(br[0] - bl[0]) / len, (br[1] - bl[1]) / len];
-  const st = pts.map(([x, y]) => [x * ex[0] + y * ex[1], x * ex[1] - y * ex[0]]), lim = [0, 1].map(k => [Math.min(...st.map(p => p[k])), Math.max(...st.map(p => p[k]))]);
-  ph.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(st.flatMap(p => [0, 1].map(k => (p[k] - lim[k][0]) / (lim[k][1] - lim[k][0]))), 2));
-  prints.photo = texLoader.loadAsync('shared/1/portrait.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
-  prints.about = aboutPage(notebook); prints.name = namePage(person);
+  prints.about = diaryPage(diary); prints.name = photoPage(diary);
   const F = data.rigs.NB_Front; for (let f = 306; f <= 334; f++) { const q = F.frames[f - F.start]; angleTable.push(2 * Math.atan2(Math.hypot(q[3], q[4], q[5]), Math.abs(q[6]))); }
 }
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qx = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
@@ -172,7 +165,7 @@ function setFlip(on) { flipped = on; const n = Math.round(flip.to / Math.PI); if
 function syncFlip() { const b = $('#flip'); b.textContent = flipped ? 'Turn it back' : 'Flip the ID card'; b.setAttribute('aria-pressed', flipped); }
 function choose(i, focus) {
   chosen = i; const list = $('.work-list'), open = $('.work-open');
-  list.hidden = i >= 0; open.hidden = i < 0; dim.to = i >= 0 ? 1 : 0; wake();
+  list.hidden = i >= 0; open.hidden = i < 0; document.body.classList.toggle('project-open', i >= 0); dim.to = i >= 0 ? 1 : 0; wake();
   if (i < 0) { if (focus) $$('#projects button')[focus - 1]?.focus(); if (location.hash.startsWith('#project')) history.replaceState(null, '', '#work'); return; }
   fillProject(open, projects[i], i);
   history.replaceState(null, '', `#project-${i + 1}`); if (focus) open.focus({ preventScroll: true });
@@ -186,7 +179,7 @@ function fillProject(open, p, i) {
   const a = $('.link', open), ok = /^(https?:|\/|[\w/-]+\.html)/.test(p.url); a.hidden = !ok; if (ok) a.href = p.url; const s = $('.soon', open); s.textContent = p.soon; s.hidden = !p.soon; $('.acts', open).hidden = !ok && !p.soon;
 }
 function setBook(on) {
-  bookOpen = on; document.body.classList.toggle('book-open', on); const b = $('#book'); b.textContent = on ? 'Close the notebook' : 'Open the notebook'; b.setAttribute('aria-expanded', on); $('#about-text').hidden = !on; wake(2);
+  bookOpen = on; document.body.classList.toggle('book-open', on); const b = $('#book'); b.textContent = on ? 'Close the diary' : 'Open my diary'; b.setAttribute('aria-expanded', on); $('#about-text').hidden = !on; wake(2);
 }
 
 /* ---------- pointer ---------- */
@@ -230,14 +223,11 @@ canvas.addEventListener('pointerleave', () => { if (!drag) { setHot(-1); bookHov
 function setHot(i) { if (hot === i) return; hot = i; $$('#projects button').forEach((b, j) => b.classList.toggle('hot', j === i)); if (i >= 0) rib[i].sway.v += 1.1; wake(); }
 
 /* ---------- page copy ---------- */
-$('h1').textContent = person.name; $('.role').textContent = person.role; $('.based').textContent = person.based; $('.say').textContent = person.line; $('.now').append(...person.now.flatMap((t, i) => i ? [document.createElement('br'), t] : [t]));
-$('#about-text').textContent = about; $('.facts').append(...aboutPanel.facts.map(t => el('span', t, 'pill'))); $('.s-about .text').textContent = aboutPanel.text;
-for (const j of aboutPanel.jobs) { const li = el('li'), d = el('div'); d.append(el('b', j.at), el('span', j.role)); li.append(d, el('span', j.when, 'when')); $('.jobs').append(li); }
+for (const k in story) for (const [part, text] of Object.entries(story[k])) $(`.s-${k} [data-t=${part}]`).textContent = text;
+$('#about-text').textContent = diaryText; $('.vcard .who').textContent = person.name; $('.vcard .does').textContent = person.role; $('.vcard .from').textContent = person.based;
 projects.forEach((p, i) => { const li = el('li'), b = el('button'); b.append(el('span', `0${i + 1}`, 'num'), el('b', p.name), el('span', p.status, 'status')); b.onclick = () => choose(i, true); b.onpointerenter = b.onfocus = () => setHot(i); b.onpointerleave = b.onblur = () => setHot(-1); li.append(b); $('#projects').append(li); });
-// the large line is the email when there is one, otherwise LinkedIn
-{ const mail = el('a', person.email || person.linkedin.replace(/^.*linkedin\.com\//, '').replace(/\/$/, '')); mail.href = person.email ? `mailto:${person.email}` : person.linkedin; if (!person.email) { mail.target = '_blank'; mail.rel = 'noopener'; } $('.mail').append(mail); }
+{ const mail = person.email || person.linkedin.replace(/^.*linkedin\.com/, 'linkedin.com').replace(/\/$/, ''), href = person.email ? `mailto:${person.email}` : person.linkedin; for (const [q, t] of [['.mail', mail], ['#reach', '']]) { const a = $(q); if (t) a.textContent = t; a.href = href; if (!person.email) { a.target = '_blank'; a.rel = 'noopener'; } } }
 $('.open-to').append(...person.openTo.map(t => el('li', t)));
-for (const [k, label] of [['linkedin', 'LinkedIn'], ['resume', 'Resume']]) if (person[k]) { const a = el('a', label, 'btn btn-line btn-sm'); a.href = person[k]; a.target = '_blank'; a.rel = 'noopener'; $('#links').append(a); }
 if (person.resume) $$('[data-resume]').forEach(a => { a.href = person.resume; a.hidden = false; });
 $('#flip').onclick = () => setFlip(!flipped); $('#book').onclick = () => setBook(!bookOpen);
 $('.work-open .close').onclick = () => choose(-1, chosen + 1);
@@ -285,8 +275,8 @@ function update(dt) {
     o.position.copy(base[i].p); o.position.z += r.out.x; o.position.y += r.out.x * .15;
     o.quaternion.copy(base[i].q).multiply(qx.setFromAxisAngle(X, -Math.max(0, r.lift.x))).multiply(qx.setFromAxisAngle(Z, clamp(r.sway.x, -.16, .16)));
   });
-  const dk = dim.step(dt), full = 1 - dk * .5; for (const g in mats) if (g !== 'ribbon') mats[g].color.setScalar(full);
-  rib.forEach((r, i) => obj[`Ribbon_Project${i + 1}`].material.color?.setScalar(lerp(1, .45, dk * (1 - clamp(r.out.x / .34, 0, 1)))));
+  const dk = dim.step(dt), full = 1 - dk * .7; for (const g in mats) if (g !== 'ribbon') mats[g].color.setScalar(full);
+  rib.forEach((r, i) => obj[`Ribbon_Project${i + 1}`].material.color?.setScalar(lerp(1, .26, dk * (1 - clamp(r.out.x / .34, 0, 1)))));
 
   // notebook: strap slides off first, then cover and leaves follow one progress value
   const pulling = drag?.page !== undefined; page.to = pulling ? drag.page : bookOpen ? 1 : bookHover ? .055 : 0;
@@ -302,11 +292,12 @@ function update(dt) {
   // camera
   camPose(f, A); let cf = f; const co = smoothstep(camOpen.x, 0, 1);
   if (co > 0 && f >= 294 && f <= 445) { camPose(345, B); A.p.lerp(B.p, co); A.q.slerp(B.q, co); cf = lerp(f > 400 ? 430 : 300, 345, co); }
+  const desk = smoothstep(f, 270, 300) * (1 - smoothstep(f, 430, 450));
   look.x = damp(look.x, drag ? look.x : look.tx, 3, dt); look.y = damp(look.y, drag ? look.y : look.ty, 3, dt);
   const amp = calm ? 0 : clamp(A.p.distanceTo(v2.set(0, 1.5, 1)) * .012, .03, .16) * (here === 'about' ? .35 : 1);
   v1.set(look.x * amp, -look.y * amp * .6, -dk * .45).applyQuaternion(A.q); A.p.add(v1);
   camera.matrixWorld.compose(A.p, A.q, one); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); camera.matrix.copy(camera.matrixWorld);
-  const asp = W / H; let k = Math.max(1, asp / (16 / 9)), sx = A.sx + .024 * (1 - smoothstep(f, 118, 156)), sy = 0; if (asp <= 1) [k, sx, sy] = tall(cf);
+  const asp = W / H; let k = Math.max(1, asp / (16 / 9)), sx = A.sx + .024 * (1 - smoothstep(f, 118, 156)), sy = 0; if (asp <= 1) [k, sx, sy] = tall(cf); else { k *= 1 + desk * lerp(.1, .24, co); sy = desk * lerp(.075, -.035, co) * k / asp; } // room for the words above the diary
   sy += headroom / H * k / asp; // keep the subject centred in the space below the header
   const near = .25, l = near * (sx - .5 * k) / A.foc, r = near * (sx + .5 * k) / A.foc, h = near * .5 * k / asp / A.foc, c = near * sy / A.foc;
   camera.projectionMatrix.makePerspective(l, r, c + h, c - h, near, 140); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();

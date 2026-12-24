@@ -5,8 +5,6 @@ export const person = {
   name: 'Jatin Chelani',
   role: 'Product Designer',
   based: 'Based in India',
-  line: 'Designing how business teams work with complex products',
-  now: ['Currently building an AI native conversational BI platform at Krixon', 'Previously at Pet No Fret, Eazeplace'],
   openTo: ['Open to Product Design roles', 'Freelance', 'Collaborations'],
   email: '',      // e.g. 'you@example.com'
   linkedin: 'https://www.linkedin.com/in/jatin-design/',
@@ -31,31 +29,35 @@ export const projects = [
     body: '', tags: ['UX/UI Design', 'Website Design', 'UX Research'], url: '', soon: '' },
 ];
 
-export const aboutPanel = {
-  facts: ["IITR'26", 'Currently @ Krixon'],
-  text: 'Lifting keeps me disciplined, cooking keeps me curious, and doodling is usually where a design idea starts before it ever reaches Figma.',
+// The words beside the scene. The site tells one story: we are going on an adventure, so let's get to know each other first.
+export const story = {
+  card: { title: "Before the adventure, let's get to know each other",
+    text: "I'm a product designer based in India. I design how business teams work with complex products.",
+    now: 'Currently building an AI native conversational BI platform at Krixon. Previously at Pet No Fret and Eazeplace.' },
+  work: { title: 'Where my work has taken me', text: 'Each ribbon is a project. Pull one to open it.' },
+  about: { title: 'Now, the personal side', text: 'Coffee, lifting, running and a few games. The rest is in my diary.' },
+  contact: { title: "Let's have a little coffee chat" },
+  end: { title: "That's the baggage I carry with me", text: "If you'd like to go on a project, or a trip, you can always reach out to me." },
+};
+
+// The diary. Left page: four photos. Right page: blanks filled in by hand, then experience.
+export const diary = {
+  photos: [ // file in assets/, handwritten caption
+    ['me-gym', 'lifting'], ['me-hills', 'up in the hills'], ['me-scarf', 'scarf weather'], ['me-night', 'a night out'],
+  ],
+  title: 'A bit about me',
+  blanks: [ // printed words, handwritten answer, doodle
+    ['I love', 'coffee', 'cup'], ['I love', 'lifting', 'weights'], ['I like', 'running', 'shoe'], ['I like', 'playing games', 'pad'], ['I studied at', 'IIT Roorkee', 'cap'],
+  ],
+  jobsTitle: 'Experience so far',
   jobs: [
     { at: 'Krixon', role: 'Product design', when: 'Current' },
     { at: 'Pet No Fret', role: 'UI/UX Intern', when: 'Jul 25 - Feb 26' },
     { at: 'Eazeplace', role: 'Product Designer', when: 'Oct 24 - Mar 25' },
   ],
 };
-
-// Text version of the notebook spread, for screen readers and search engines.
-export const about = `Hi, I'm Jatin. I'm a product designer working on B2B and AI tools.
-Now: Krixon (formerly Infigro), product design, AI-powered B2B analytics.
-Before: Eazeplace, B2B hiring platform, designed from 0 to 1. Pet No Fret, two-sided pet care marketplace.
-Studied: IIT Roorkee, B.Tech Civil Engineering, 2022 to 2026.
-Off duty: lifting, coffee, comics, travel.`;
-
-// The right-hand page of the notebook.
-export const notebook = {
-  title: 'About Me',
-  intro: "Hi, I'm Jatin. I'm a product designer working on B2B and AI tools.",
-  parts: [
-    ['Now', [['Krixon (formerly Infigro)', 'Product design, AI-powered B2B analytics']]],
-    ['Before', [['Eazeplace', 'B2B hiring platform, designed from 0 to 1'], ['Pet No Fret', 'Two-sided pet care marketplace']]],
-    ['Studied', [['IIT Roorkee', 'B.Tech Civil Engineering, 2022 to 2026']]],
-    ['Off duty', [['Lifting, coffee, comics, travel']]],
-  ],
-};
+// The same diary as plain text, for screen readers and phones.
+export const diaryText = [
+  diary.blanks.map(([a, b]) => `${a} ${b}.`).join(' '),
+  `${diary.jobsTitle}: ` + diary.jobs.map(j => `${j.at}, ${j.role}, ${j.when}`).join('. ') + '.',
+].join('\n');

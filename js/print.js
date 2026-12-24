@@ -6,7 +6,6 @@ const fonts = () => Promise.all(['400 60px "Instrument Serif"', 'italic 400 60px
 const sheet = (W, H) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }); return [c, c.getContext('2d')]; };
 const texture = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t; };
 const lerp = (a, b, t) => Math.round(a + (b - a) * Math.min(1, Math.max(0, t)));
-function wrap(x, text, left, top, width, lh) { let line = '', y = top; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > width && line) { x.fillText(line, left, y); line = w; y += lh; } else line = t; } x.fillText(line, left, y); return y + lh; }
 
 // spine: which side the notebook's fold is on
 function paper(W, H, spine) {
@@ -15,22 +14,45 @@ function paper(W, H, spine) {
   const g = x.createLinearGradient(spine === 'left' ? 0 : W, 0, spine === 'left' ? W : 0, 0); g.addColorStop(0, 'rgba(50,30,10,.42)'); g.addColorStop(.07, 'rgba(50,30,10,.13)'); g.addColorStop(.28, 'rgba(50,30,10,0)'); g.addColorStop(1, 'rgba(255,250,240,.1)');
   return [c, x, () => { x.fillStyle = g; x.fillRect(0, 0, W, H); }];
 }
-export async function aboutPage(nb) {
-  await fonts(); const W = 1400, H = 2012, [c, x, shade] = paper(W, H, 'left'), L = 150, R = W - 110 - L;
-  x.fillStyle = ACC; x.font = 'italic 400 168px "Instrument Serif"'; x.letterSpacing = '-5px'; x.fillText(nb.title, L - 4, 262); x.letterSpacing = '0px';
-  x.fillStyle = INK; x.font = '400 52px Inter'; x.letterSpacing = '-1px'; let y = wrap(x, nb.intro, L, 372, R, 70) + 52;
-  for (const [head, rows] of nb.parts) {
-    x.fillStyle = ACC; x.font = 'italic 400 54px "Instrument Serif"'; x.letterSpacing = '0px'; x.fillText(head, L, y); y += 64;
-    for (const [a, b] of rows) { x.fillStyle = INK; x.font = '600 45px Inter'; x.letterSpacing = '-.5px'; y = wrap(x, a, L, y, R, 54); if (b) { x.fillStyle = SOFT; x.font = '400 38px Inter'; y = wrap(x, b, L, y - 2, R, 48) + 4; } y += 12; }
-    y += 34;
+const HAND = '#a83c0c';
+// small ink drawings on a 100 x 100 grid
+const DOODLE = {
+  cup: x => { x.moveTo(18, 38); x.lineTo(24, 82); x.quadraticCurveTo(26, 90, 36, 90); x.lineTo(56, 90); x.quadraticCurveTo(66, 90, 68, 82); x.lineTo(74, 38); x.closePath(); x.moveTo(73, 48); x.bezierCurveTo(98, 44, 98, 74, 70, 72); for (const i of [34, 50, 64]) { x.moveTo(i, 28); x.bezierCurveTo(i - 8, 20, i + 8, 14, i, 5); } },
+  weights: x => { x.moveTo(30, 50); x.lineTo(70, 50); for (const [i, h] of [[30, 26], [18, 17], [70, 26], [82, 17]]) { x.moveTo(i, 50 - h); x.lineTo(i, 50 + h); } x.moveTo(8, 50); x.lineTo(18, 50); x.moveTo(82, 50); x.lineTo(92, 50); },
+  shoe: x => { x.moveTo(8, 34); x.bezierCurveTo(18, 42, 28, 38, 32, 28); x.lineTo(54, 50); x.bezierCurveTo(66, 60, 92, 56, 93, 74); x.lineTo(8, 74); x.closePath(); x.moveTo(6, 84); x.lineTo(94, 84); for (const i of [0, 9, 18]) { x.moveTo(40 + i, 36 + i); x.lineTo(33 + i, 45 + i); } },
+  pad: x => { x.moveTo(28, 32); x.lineTo(72, 32); x.bezierCurveTo(94, 32, 100, 78, 86, 80); x.bezierCurveTo(76, 80, 74, 66, 64, 66); x.lineTo(36, 66); x.bezierCurveTo(26, 66, 24, 80, 14, 80); x.bezierCurveTo(0, 78, 6, 32, 28, 32); x.moveTo(31, 41); x.lineTo(31, 57); x.moveTo(23, 49); x.lineTo(39, 49); for (const [i, j] of [[64, 53], [74, 45]]) { x.moveTo(i + 3.5, j); x.arc(i, j, 3.5, 0, 7); } },
+  cap: x => { x.moveTo(50, 24); x.lineTo(96, 42); x.lineTo(50, 60); x.lineTo(4, 42); x.closePath(); x.moveTo(24, 52); x.lineTo(24, 72); x.bezierCurveTo(36, 84, 64, 84, 76, 72); x.lineTo(76, 52); x.moveTo(90, 45); x.lineTo(90, 74); },
+};
+// Right page: printed prompts with the blanks filled in by hand, then experience.
+export async function diaryPage(d) {
+  await fonts(); const W = 1400, H = 2012, [c, x, shade] = paper(W, H, 'left'), L = 150, R = W - 104;
+  x.fillStyle = ACC; x.font = 'italic 400 160px "Instrument Serif"'; x.letterSpacing = '-5px'; x.fillText(d.title, L - 4, 250); x.letterSpacing = '0px'; let y = 398;
+  for (const [ask, answer, icon] of d.blanks) {
+    x.fillStyle = INK; x.font = '400 60px Inter'; x.letterSpacing = '-1px'; x.fillText(ask, L, y); const from = L + x.measureText(ask).width + 26, to = R - 150; x.letterSpacing = '0px';
+    x.strokeStyle = 'rgba(27,26,18,.55)'; x.lineWidth = 3; x.beginPath(); x.moveTo(from, y + 14); x.lineTo(to, y + 11); x.stroke();
+    x.save(); x.translate(from + 26, y + 2); x.rotate(-.018); x.fillStyle = HAND; x.font = '400 104px "Nanum Brush Script"'; x.fillText(answer, 0, 0); x.restore();
+    x.save(); x.translate(R - 104, y - 74); x.scale(1.04, 1.04); x.strokeStyle = INK; x.lineWidth = 5; x.lineCap = x.lineJoin = 'round'; x.beginPath(); DOODLE[icon](x); x.stroke(); x.restore(); y += 136;
+  }
+  y += 62; x.fillStyle = ACC; x.font = 'italic 400 92px "Instrument Serif"'; x.letterSpacing = '-2px'; x.fillText(d.jobsTitle, L - 2, y); x.letterSpacing = '0px'; y += 92;
+  for (const j of d.jobs) {
+    x.fillStyle = INK; x.font = '600 56px Inter'; x.fillText(j.at, L, y); x.fillStyle = SOFT; x.font = '400 46px Inter'; x.fillText(j.role, L, y + 58); x.textAlign = 'right'; x.fillStyle = INK; x.fillText(j.when, R, y); x.textAlign = 'left';
+    x.fillStyle = 'rgba(27,26,18,.2)'; x.fillRect(L, y + 88, R - L, 2.5); y += 156;
   }
   shade(); return texture(c);
 }
-export async function namePage(person) {
-  await fonts(); const W = 1400, H = 2012, [c, x, shade] = paper(W, H, 'right');
-  x.fillStyle = ACC; x.font = '400 156px "Instrument Serif"'; x.letterSpacing = '-3px'; x.fillText(person.name, 180, 1330);
-  x.fillStyle = INK; x.font = '400 66px Inter'; x.letterSpacing = '-1px'; x.fillText(person.role, 186, 1430); x.fillStyle = SOFT; x.font = '400 46px Inter'; x.fillText(person.based, 186, 1502);
-  shade(); const t = texture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; return t; // seen from the back of the sheet
+// Left page: four prints taped down. It is the back of a sheet, so the texture runs the other way.
+const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+export async function photoPage(d) {
+  await fonts(); const W = 1400, H = 2012, [c, x, shade] = paper(W, H, 'right'), pics = await Promise.all(d.photos.map(([f]) => image(`shared/3/${f}.webp`)));
+  const spots = [[372, 512, 500, -.05], [948, 412, 580, .035], [968, 1130, 500, .045], [392, 1330, 500, -.03]]; // centre, photo width, turn
+  for (const i of [1, 0, 2, 3]) {
+    const [cx, cy, w, turn] = spots[i], p = pics[i], h = w * p.height / p.width, m = 26, foot = 96, X0 = -w / 2 - m, Y0 = -(h + m + foot) / 2;
+    x.save(); x.translate(cx, cy); x.rotate(turn); x.shadowColor = 'rgba(40,25,10,.42)'; x.shadowBlur = 30; x.shadowOffsetX = 8; x.shadowOffsetY = 14; x.fillStyle = '#f3eee4'; x.fillRect(X0, Y0, w + 2 * m, h + m + foot); x.shadowColor = 'transparent';
+    x.drawImage(p, -w / 2, Y0 + m, w, h); x.fillStyle = 'rgba(255,226,190,.07)'; x.fillRect(-w / 2, Y0 + m, w, h);
+    x.fillStyle = INK; x.font = '400 66px "Nanum Brush Script"'; x.textAlign = 'center'; x.fillText(d.photos[i][1], 0, Y0 + m + h + 64);
+    x.translate(i % 2 ? 40 : -30, Y0 + 4); x.rotate(i % 2 ? -.06 : .05); x.fillStyle = 'rgba(214,190,146,.72)'; x.fillRect(-92, -30, 184, 60); x.restore();
+  }
+  shade(); const t = texture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; return t;
 }
 
 export async function cardBack(person, aspect) {
@@ -42,7 +64,7 @@ export async function cardBack(person, aspect) {
   x.save(); x.translate(L, 806); x.rotate(-.07); x.fillStyle = '#a83c0c'; x.font = '400 62px "Nanum Brush Script"'; x.letterSpacing = '3px'; x.fillText('THANKS FOR BEING HERE :)', 0, 0); x.restore(); x.letterSpacing = '0px';
   x.fillStyle = INK; x.font = '400 158px "Instrument Serif"'; x.letterSpacing = '-3px'; x.fillText("Let's connect", L - 4, 960); x.letterSpacing = '0px';
   const big = person.email || person.linkedin.replace(/^.*linkedin\.com\//, '').replace(/\/$/, ''); x.fillStyle = '#b8430d'; fit(big, '500 #px "Clash Display"', 84); x.fillText(big, L, 1068);
-  x.fillStyle = INK; x.font = '600 42px Inter'; x.fillText(person.name, L, H - 134); x.font = '400 40px Inter'; x.fillText(`${person.role}. ${person.based}`, L, H - 78);
+  x.fillStyle = INK; x.font = '400 40px Inter'; x.fillText(`${person.role}. ${person.based}`, L, H - 78);
   const t = texture(c); t.flipY = true; return t;
 }
 
