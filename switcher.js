@@ -54,7 +54,7 @@
   bar.append(step(-1, 'Previous iteration', 'M10 3 5 8l5 5'), open, step(1, 'Next iteration', 'm6 3 5 5-5 5'));
   for (let i = last; i >= 0; i--) {
     const li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('i'), b = document.createElement('b'); n.textContent = LIST[i].v.slice(1); b.textContent = LIST[i].t; a.append(n, b);
-    if (i === last) { const s = document.createElement('span'); s.textContent = 'Latest'; a.append(s); } if (i === at) a.setAttribute('aria-current', 'page'); go(a, i); li.append(a); ol.append(li);
+    if (i === last) { const s = document.createElement('span'); s.textContent = 'Latest'; a.append(s); } if (i === at) a.setAttribute('aria-current', 'page'); const c = CHANGED[LIST[i].v]; if (c && i !== at) a.href = `${base(i)}#${c}`; else go(a, i); li.append(a); ol.append(li);
   }
   const show = on => { list.hidden = !on; open.setAttribute('aria-expanded', on); if (on) { const c = ol.querySelector('[aria-current]'); if (c) ol.scrollTop = c.offsetTop - ol.offsetTop - 100; } };
   open.onclick = () => show(list.hidden);
