@@ -313,8 +313,8 @@ function enter(name) {
   if (name === 'about') setTimeout(() => { if (!bookOpen && !drag) { bookHover = true; wake(2); setTimeout(() => { bookHover = false; wake(2); }, 750); } }, 700);
 }
 function tick(t) {
-  const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; requestAnimationFrame(tick);
-  if (scrollY !== lastScroll) wake(1); if (t > awake) return; update(dt); renderer.render(scene, camera);
+  const dt = Math.min(.05, (t - last) / 1000 || .016); const before = last; last = t; requestAnimationFrame(tick);
+  if (scrollY !== lastScroll) wake(1); if (before > awake) return; update(dt); renderer.render(scene, camera);
 }
 for (const n of ['wheel', 'touchmove']) addEventListener(n, () => { going = ''; }, { passive: true });
 addEventListener('hashchange', () => ready && restore()); addEventListener('resize', () => resize()); addEventListener('scroll', () => wake(1), { passive: true });
