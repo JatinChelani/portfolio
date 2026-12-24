@@ -1,0 +1,19 @@
+/* Shared by the 3D page and the case studies. Values measured from jatindeezyn.framer.website. */
+:root{
+  --bg:#fafefe; --white:#fff; --ink:#131200; --soft:#3d3d3d; --mute:#6b6b60;
+  --accent:#e66022; --accent-ink:#c24a10; /* darker accent, only for small text */
+  --peach:#f9ece5; --rule:rgba(19,18,0,.12);
+  --serif:'Instrument Serif',Georgia,serif; --sans:'Inter',system-ui,sans-serif; --clash:'Clash Display','Inter',sans-serif; --hand:'Nanum Brush Script',cursive;
+  --bar:72px; --pad:clamp(16px,4.2vw,60px); --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);font-optical-sizing:auto;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+h1,h2,.serif{font-family:var(--serif);font-weight:400;color:var(--accent);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(2.5rem,3.4vw,3.25rem);letter-spacing:-.02em}
+h2{font-size:clamp(2.25rem,3.4vw,3.25rem);font-style:italic}
+p{text-wrap:pretty}
+a,button{color:inherit;font:inherit}
+::selection{background:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}

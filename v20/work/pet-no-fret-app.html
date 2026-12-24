@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Getting vendors from sign-up to selling | Jatin Chelani</title>
+<meta name="description" content="How I split Pet No Fret's vendor onboarding into three stages and cut time to app access by about 50%.">
+<!-- social preview: needs the full site address in front of the image path once the site has one -->
+<meta property="og:type" content="article">
+<meta property="og:title" content="Getting vendors from sign-up to selling">
+<meta property="og:description" content="Pet No Fret vendor onboarding, a case study by Jatin Chelani.">
+<meta property="og:image" content="https://jatinchelani.github.io/portfolio/shared/1/covers/pet-no-fret-app.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fafefe">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='9' y='2' width='14' height='28' fill='%23e66022'/><rect x='7' y='7' width='18' height='4' fill='%23131200'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,500..600&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/case.css">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+<div class="case">
+  <aside class="side">
+    <a class="back" href="../#project-3">Back</a>
+    <p id="toc">Table of contents</p>
+    <nav aria-labelledby="toc"><ol>
+      <li><a href="#context">Context</a></li>
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#research">Research</a></li>
+      <li><a href="#design-thinking">Design Thinking</a></li>
+      <li><a href="#redesign">Redesign</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#reflections">Reflections</a></li>
+    </ol></nav>
+  </aside>
+  <main>
+    <h1 class="title">Getting vendors from <em>sign-up to selling</em></h1>
+    <ul class="kinds"><li>Product Design</li><li>Mobile App</li><li>Onboarding</li></ul>
+    <img class="cover" src="../../shared/1/covers/pet-no-fret-app.webp" width="1600" height="800" alt="The lavender Project 03 ribbon on the backpack">
+    <p class="lede">Pet No Fret's vendor journey used to be one long queue: set up, get verified, wait, <em>then</em> find out the app had nothing for you anyway. I split it into three stages instead, and gave each one its own job, so a vendor isn't stuck waiting on the whole thing to finish before anything actually happens for them.</p>
+    <dl class="facts"><div><dt>Role</dt><dd>Product Designer</dd></div><div><dt>Platform</dt><dd>Mobile App</dd></div><div><dt>Scope</dt><dd>Audit · Flow Redesign · Dev Handoff</dd></div></dl>
+
+    <section id="context"><h2>Context</h2><h3>Vendors are the supply side of a two-sided marketplace</h3>
+      <p>Pet No Fret connects pet owners with local vendors: groomers, trainers, vets, boarding facilities, product sellers, through a mobile app. If there aren't enough good vendors on the platform, customers have nothing to browse. So this onboarding flow isn't some screen nobody thinks about. It's what the whole supply side runs on.</p>
+      <p>The old version treated all of that as one block: register, verify, build a full catalogue, then get into the app. I split it into three stages, account setup, verification, dashboard and catalogue, and gave each one a different job. Before this, it was one gate a vendor either cleared or gave up on.</p></section>
+
+    <section id="problem"><h2>Problem</h2><h3>Three stages, three different ways vendors got stuck</h3>
+      <p>There wasn't one big flaw here. Each stage failed in its own way, and that's only obvious once you stop treating the whole thing as <b>one long signup</b> and actually map it stage by stage.</p>
+      <ol class="items num">
+        <li><h4>Set up account</h4><p>Basic details were spread across too many screens, with no step counter anywhere. A five-minute form felt endless because nobody could tell how much was left.</p></li>
+        <li><h4>Get verified</h4><p>Verification blocked everything downstream. A vendor couldn't see the app, explore anything, or do anything else until KYC was manually approved, and there was no way to check how long that would take.</p></li>
+        <li><h4>Dashboard &amp; catalogue</h4><p>Vendors who made it through hit a second wall. A full catalogue was required before app access, and even after that, the home screen was just an empty bookings list. No guidance, no stats, nothing to do next.</p></li>
+      </ol>
+      <p class="note">Across all three, the platform kept asking for more commitment before giving vendors any reason to stick around. It wasn't that verification or the catalogue requirement shouldn't exist. They were just sitting in the wrong place in the flow.</p></section>
+
+    <section id="research"><h2>Research</h2><h3>Founder intent, a field-by-field audit, and outside references</h3>
+      <p>Three inputs shaped the redesign, and they mattered in a specific order.</p>
+      <ol class="items">
+        <li><h4>Founder conversation</h4><p>Before I touched anything, I asked why the flow was built this way. Turns out manual KYC wasn't arbitrary. Pet No Fret wanted unlicensed people, unregistered vets, unregulated breeders, off the platform, and verification was how they enforced that. But what the founder actually cared about was who shows up in front of customers. Somewhere along the way that got tangled up with who gets to open the app at all. That tangle was the real problem.</p></li>
+        <li><h4>My own audit</h4><p>I went through the existing flow screen by screen, field by field, and sorted everything into two buckets: what you need for identity and compliance, and what you need to actually go live with a catalogue. Nothing required those two to happen together. The platform had just never bothered separating them.</p></li>
+        <li><h4>Studying other platforms</h4><p>I also looked at how other marketplace and service platforms handle this. Most run identity checks alongside setup instead of blocking on them. That didn't hand me the answer, it just told me I was headed the right way. The actual model, where KYC controls visibility instead of access, still had to be built around Pet No Fret's own compliance requirement.</p></li>
+      </ol></section>
+
+    <section id="design-thinking"><h2>Design Thinking</h2><h3>The decisions that made three stages work as one flow</h3>
+      <ol class="items">
+        <li><h4>KYC gates visibility, not access</h4><p>This is the one decision everything else hangs off. A vendor submits verification, then goes straight into the dashboard to explore and build their catalogue. They just don't show up to customers until KYC clears. The founder gets the exact same quality control as before. Only the timing moved.</p></li>
+        <li><h4>Category selection before documents</h4><p>Moving category selection ahead of document upload means the system can ask for the right documents per vendor type. It also catches medical and veterinary categories early and flags them for stricter licence checks right at registration, instead of after they've already gone live.</p></li>
+        <li><h4>Dashboard shows signal before there's signal</h4><p>A brand-new vendor has zero bookings and zero ratings. A dashboard built only to show data would just show them a blank page. So the same layout has to work in two states: setup prompts and pending actions when there's nothing yet, real performance numbers once there is.</p></li>
+      </ol></section>
+
+    <section id="redesign"><h2>The Redesign</h2><h3>Walking through the three stages</h3>
+      <p>Each stage here maps back to one of the problems above. None of it works by cutting requirements out of the flow. It comes down to when things get asked for, and what a vendor gets back for going through them.</p>
+      <div class="stage"><div><b data-n="01">Set up account</b><span>Identity &amp; business basics, grouped by mental task</span></div>
+        <ul class="items"><li><h4>Basic details</h4><p>Name, city, contact, grouped on fewer screens with a visible step counter. A vendor can always tell how far along they are.</p></li><li><h4>Business information</h4><p>Business name, type, GST, kept in the same mental task as identity so there's no context-switching between screens.</p></li><li><h4>Category &amp; domain</h4><p>Selected before document upload, so the next step already knows which documents to ask for.</p></li></ul></div>
+      <div class="stage"><div><b data-n="02">Get verified</b><span>A submission, not a dead end</span></div>
+        <ul class="items"><li><h4>Document upload</h4><p>Requirements are contextualised by the category chosen in Stage 1, with field-level guidance on accepted formats.</p></li><li><h4>KYC request submitted</h4><p>A confirmation screen gives an expected timeline and unlocks app access right away, instead of leaving the vendor waiting with nothing to do next.</p></li></ul></div>
+      <div class="stage"><div><b data-n="03">Dashboard, catalogue &amp; selling details</b><span>Somewhere to land, and a reason to stay</span></div>
+        <ul class="items"><li><h4>Dashboard on first entry</h4><p>Replaces the old empty bookings screen with a KYC status tracker, a catalogue-completion prompt, and quick actions. A vendor with zero history still has something in front of them.</p></li><li><h4>Service &amp; product catalogue</h4><p>A guided flow: category, details and photos, pricing and availability, review and publish. Vendors move through it at their own pace instead of hitting a mandatory wall before access.</p></li><li><h4>Draft state</h4><p>Vendors can save a listing as a draft and come back to it later. Drafts show up on the dashboard as a pending action, so it's a place to return to instead of an abandoned form.</p></li><li><h4>Goes live</h4><p>Once KYC clears, the vendor profile becomes publicly visible. That's the actual moment the founder's quality gate does its job.</p></li></ul></div></section>
+
+    <section id="results"><h2>Results</h2>
+      <dl class="figures"><div><dt>Drop in time to app access</dt><dd>~50%</dd><dd>~10 min → under 5 min, based on flow/field count</dd></div><div><dt>Compliance requirements removed</dt><dd>0</dd><dd>Every field from the original flow was retained</dd></div><div><dt>Blocking walls collapsed into one true gate</dt><dd>3→1</dd><dd>Verification now gates visibility only, not access</dd></div></dl>
+      <p>Honestly, the bigger win isn't any of these numbers. It's that Pet No Fret's vendor journey now has actual structure to it: identity and catalogue as separate data categories, KYC-gates-visibility as a standing rule. Future features can build on top of that instead of working around it.</p></section>
+
+    <section id="reflections"><h2>Reflections</h2><h3>What stuck with me</h3>
+      <ol class="learn"><li>Ask why a flow was built before you touch it. That founder conversation is the only reason "remove the KYC friction" turned into "reposition it" instead. The first option would've fixed a UX problem and quietly created a business one.</li><li>Resequencing counts as a real design solution on its own. Nothing got removed here, no compliance step got skipped. The whole improvement came from separating two kinds of information that had been jammed into one gate.</li><li>Perceived effort matters as much as actual effort does. A step counter and a clear confirmation screen didn't remove a single field from this flow, but they changed how it felt to sit through.</li></ol>
+      <h3 style="margin-top:40px">What I'd do differently</h3>
+      <ol class="learn"><li>Get real analytics instrumented before shipping, not after. The ~50% figure is a reasonable estimate, but I'd rather be citing an actual funnel next time.</li><li>Design a live KYC status indicator into Stage 2 from the start. Right now vendors just wait, with no visibility into where their verification actually stands.</li><li>Explore category-specific onboarding paths sooner. A groomer and a veterinary clinic have genuinely different setups; today they still walk the same generic path.</li></ol></section>
+    <a class="next" data-next="3" href="../"><span class="num"></span><b></b><span class="status"></span></a>
+  </main>
+</div>
+<footer class="end"><div>
+  <p class="hand">Thanks for being here :)</p>
+  <h2>Let's connect</h2>
+  <p class="mail"></p>
+  <ul class="open-to"></ul>
+  <p class="base"><span>&copy; 2026 Jatin Chelani</span><span></span></p>
+</div></footer>
+<script type="module" src="../js/case.js"></script>
+<script src="../../switcher.js" data-v="v20"></script>
+</body>
+</html>

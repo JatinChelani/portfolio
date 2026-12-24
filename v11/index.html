@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jatin Chelani, product designer</title>
+<meta name="description" content="Portfolio of Jatin Chelani, a product designer working on B2B and AI tools. Explore it by going through my backpack.">
+<meta name="theme-color" content="#fafefe">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='9' y='2' width='14' height='28' fill='%23f0683c'/><rect x='7' y='7' width='18' height='4' fill='%23181716'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:opsz,wght@14..32,300..700&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="preload" href="../shared/1/backpack.glb" as="fetch" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<meta name="robots" content="noindex">
+</head>
+<body class="loading">
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="brand" href="#card" data-go="card" aria-label="Jatin Chelani, back to the start">JC</a>
+  <nav class="nav" id="nav" aria-label="Sections">
+    <a href="#work" data-go="work">Work</a>
+    <a href="#about" data-go="about">About Me</a>
+    <a href="#contact" data-go="contact">Contact</a>
+  </nav>
+  <div class="bar-end"><a class="btn btn-ink btn-sm" data-resume target="_blank" rel="noopener" hidden>Resume</a></div>
+</header>
+
+<main>
+  <section class="scene s-card" data-scene="card" aria-label="Introduction">
+    <p class="pill avail"><i></i>Available for Projects</p>
+    <h1></h1>
+    <p class="role"></p>
+    <p class="based"></p>
+    <p class="say"></p>
+    <hr class="fade">
+    <p class="now"></p>
+    <div class="row">
+      <a class="btn btn-ink" href="#work" data-go="work">View projects</a>
+      <button class="btn btn-line" id="flip" aria-pressed="false">Flip the ID card</button>
+    </div>
+  </section>
+
+  <section class="scene s-work" data-scene="work" aria-label="Case studies">
+    <div class="work-list">
+      <h2>Case Studies</h2>
+      <p class="hint">Pick a ribbon on the bag, or choose one here.</p>
+      <ol id="projects"></ol>
+    </div>
+    <article class="work-open" hidden tabindex="-1" aria-live="polite">
+      <p class="meta"><span class="num"></span><b class="name"></b><span class="status"></span></p>
+      <h2 class="head"></h2>
+      <div class="body"></div>
+      <ul class="tags"></ul>
+      <div class="row acts">
+        <a class="btn btn-ink link">Read case study</a>
+        <span class="soon"></span>
+      </div>
+      <div class="row foot">
+        <button data-step="-1" aria-label="Previous project">Previous</button><button data-step="1" aria-label="Next project">Next</button><button class="close">All projects</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="scene s-about" data-scene="about" aria-label="About me">
+    <div class="closed">
+      <h2>Hi there, I'm Jatin</h2>
+      <p class="row facts"></p>
+      <p class="text"></p>
+      <ul class="jobs"></ul>
+      <p class="hint">There is more in the notebook. Drag its cover to the left, or tap it.</p>
+    </div>
+    <button class="btn btn-ink" id="book" aria-expanded="false">Open the notebook</button>
+    <p class="sr" id="about-text" hidden></p>
+  </section>
+
+  <section class="scene s-contact" data-scene="contact" aria-label="Contact">
+    <p class="hand">Thanks for being here :)</p>
+    <h2>Let's connect</h2>
+    <p class="mail"></p>
+    <ul class="open-to"></ul>
+    <hr class="fade">
+    <div class="row" id="links"></div>
+  </section>
+
+  <section class="scene s-end" data-scene="end" aria-label="The whole bag">
+    <h2>That's the whole bag</h2>
+    <p class="text">Tap the card, a ribbon, the notebook or the mug to go back to it.</p>
+    <button class="btn btn-line" data-go="card">Back to the start</button>
+  </section>
+</main>
+<div id="track" aria-hidden="true"></div>
+
+<div class="loader" role="status"><p><b class="mark" aria-hidden="true">JC</b><span class="line" aria-hidden="true"><i></i></span><span id="load">Packing the bag</span></p></div>
+<noscript><p class="fallback">This portfolio is a 3D scene and needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+<script src="../switcher.js" data-v="v11"></script>
+</body>
+</html>
