@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Everything printed on the 3D objects that the site draws itself, so it always matches content.js.
-const ACC = '#d9541a', INK = '#1b1a12', SOFT = '#4b4a42';
+const ACC = '#c24a10', INK = '#1b1a12', SOFT = '#4b4a42';
 const fonts = () => Promise.all(['400 60px "Instrument Serif"', 'italic 400 60px "Instrument Serif"', '400 40px Inter', '600 40px Inter', '500 60px "Clash Display"', '400 40px "Nanum Brush Script"'].map(f => document.fonts.load(f))).catch(() => {});
 const sheet = (W, H) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }); return [c, c.getContext('2d')]; };
 const texture = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t; };

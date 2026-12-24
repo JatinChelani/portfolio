@@ -17,7 +17,7 @@ export const projects = [
   { name: 'Krixon', status: 'In progress', head: 'Designing how business leaders question their own data',
     points: ['Ask natural-language questions, get structured answers'],
     body: 'Krixon, formerly Infigro, is a conversational business intelligence platform. A business user asks a question in plain language and gets back a structured report they can revisit, share and act on.\n\nI design how those reports work: how the answers are ranked, how someone drills into one, and how they ask a follow-up without losing the original report.',
-    tags: ['Product Design', 'Conversational BI'], url: '', nda: 'Conversational BI for B2B teams', soon: 'Currently under NDA' },
+    tags: ['Product Design', 'Conversational BI'], url: '', nda: 'Conversational BI for B2B teams', soon: '' },
   { name: 'Pet No Fret Website', status: 'Shipped', head: 'Earning attention in a skeptical category',
     points: ['1.5k+ weekly visitors, bounce rate 10 pts below market average', '600+ unique visitors/week · ~3 min avg. session vs ~1 min typical'],
     body: '', tags: ['UX/UI Design', 'Website Design', 'UX Research'], url: 'work/pet-no-fret-website.html', soon: '' },
@@ -56,8 +56,3 @@ export const diary = {
     { at: 'Eazeplace', role: 'Product Designer', when: 'Oct 24 - Mar 25' },
   ],
 };
-// The same diary as plain text, for screen readers and phones.
-export const diaryText = [
-  diary.blanks.map(([a, b]) => `${a} ${b}.`).join(' '),
-  `${diary.jobsTitle}: ` + diary.jobs.map(j => `${j.at}, ${j.role}, ${j.when}`).join('. ') + '.',
-].join('\n');

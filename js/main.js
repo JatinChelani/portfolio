@@ -1,14 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { person, projects, story, diary, diaryText } from './content.js';
+import { person, projects, diary } from './content.js';
 import { cardBack, diaryPage, photoPage, addSheen } from './print.js';
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const RIBBON = ['#f0683c', '#efc14f', '#a78fcb', '#e9e6df'];
+const less = matchMedia('(prefers-reduced-motion: reduce)'); let calm = less.matches; less.addEventListener('change', () => { calm = less.matches; wake(2); });
 
 /* ---------- timeline: scroll distance (in screens) to frame of the Blender camera path ---------- */
 const SEG = [ // from, to, frame at from, frame at to
@@ -18,9 +17,10 @@ const SEG = [ // from, to, frame at from, frame at to
 const END = 9.8;
 const STOP = { card: { at: 0, a: -1, b: .8 }, work: { at: 2.75, a: 1.95, b: 3.55 }, about: { at: 5.25, a: 4.4, b: 6.05 }, contact: { at: 7.6, a: 6.95, b: 8.25 }, end: { at: 9.8, a: 9.1, b: 99 } };
 const frameAt = u => { for (const [a, b, f, g] of SEG) if (u <= b) return lerp(f, g, clamp((u - a) / (b - a), 0, 1)); return 576; };
+const stillAt = u => Object.values(STOP).reduce((a, s) => Math.abs(s.at - u) < Math.abs(a - u) ? s.at : a, 0);
 const sceneAt = u => Object.keys(STOP).find(k => u >= STOP[k].a && u < STOP[k].b) || '';
 // portrait framing: [frame, width kept, shift x, shift y]
-const TALL = [[1, .56, 0, -.15], [120, .56, 0, -.15], [222, .64, 0, -.24], [300, .62, 0, -.27], [345, .84, 0, -.22], [430, .62, 0, -.27], [488, .6, 0, -.2], [576, .66, .12, -.12]];
+const TALL = [[1, .56, 0, -.15], [120, .56, 0, -.15], [222, .64, 0, -.24], [300, .62, 0, -.27], [345, .84, 0, -.31], [430, .62, 0, -.27], [488, .6, 0, -.2], [576, .66, .12, -.12]];
 
 /* ---------- renderer ---------- */
 const canvas = $('#stage');
@@ -36,8 +36,17 @@ function resize(force) {
   headroom = $('.bar').offsetHeight / 2;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H, false);
   if (grew) { const u = scrollY / unit; unit = H; $('#track').style.height = `${(END + 1) * unit}px`; if (!force) scrollTo(0, u * unit); }
-  wake();
+  fit(); wake();
 }
+// When the words of a section need more room than the window has (larger text, a tiny window), its panel fills the side and scrolls.
+function fit() {
+  const s = $('.scene.on'); if (!s) return; s.classList.remove('long');
+  const kids = [...s.children].filter(e => e.offsetHeight > 1).map(e => e.getBoundingClientRect()); if (!kids.length) return;
+  const need = Math.max(...kids.map(r => r.bottom)) - Math.min(...kids.map(r => r.top)), room = innerHeight - $('.bar').offsetHeight - (innerWidth > innerHeight ? 16 : 40);
+  const below = !s.classList.contains('s-card') && Math.max(...kids.map(r => r.bottom)) > innerHeight; s.classList.toggle('long', need > room || below); more();
+}
+// Fades the foot of a project's text while there is more to scroll to, and lets the keyboard reach it.
+function more() { const b = $('.work-open .scroll'), over = b.scrollHeight - b.clientHeight; b.classList.toggle('more', over - b.scrollTop > 6); if (over > 6) b.tabIndex = 0; else b.removeAttribute('tabindex'); }
 let awake = 0; const wake = (s = .6) => { awake = Math.max(awake, performance.now() + s * 1000); };
 
 /* ---------- assets ---------- */
@@ -71,7 +80,7 @@ async function load() {
   await Promise.all([track('a', put('backdrop')), track('b', put('card'))]);
   buildInteractives(); ready = true; resize(true); restore();
   await document.fonts.ready;
-  document.body.classList.remove('loading'); startIntro();
+  document.body.classList.remove('loading', 'first'); $('#flip').disabled = false; startIntro(); fit();
   for (const g of ['bag', 'ribbon', 'mat', 'desk', 'board', 'notebook', 'props', 'detail']) await put(g).catch(e => console.error('texture', g, e));
   await Promise.all(['nbshadow', 'cupshadow'].map(shadow)); wake(2);
 }
@@ -158,28 +167,37 @@ function morph(name, frame) {
 }
 
 /* ---------- actions, shared by the 3D objects and the buttons ---------- */
-const at = () => sceneAt(scrollY / unit);
+const at = () => sceneAt(calm ? stillAt(scrollY / unit) : scrollY / unit);
 let going = ''; // section a click is scrolling to, so an opened project survives the trip
-function goTo(name) { going = name; scrollTo({ top: STOP[name].at * unit, behavior: calm ? 'instant' : 'smooth' }); }
+function goTo(name) { if (!ready) return document.body.classList.toggle('first', name === 'card'); /* restore() goes there once the scene is in */ going = name; scrollTo({ top: STOP[name].at * unit, behavior: calm ? 'instant' : 'smooth' }); }
 function setFlip(on) { flipped = on; const n = Math.round(flip.to / Math.PI); if ((Math.abs(n) % 2 === 1) !== on) flip.to = (n + 1) * Math.PI; if (calm) flip.x = flip.to; syncFlip(); wake(); }
-function syncFlip() { const b = $('#flip'); b.textContent = flipped ? 'Turn it back' : 'Flip the ID card'; b.setAttribute('aria-pressed', flipped); }
-function choose(i, focus) {
-  chosen = i; const list = $('.work-list'), open = $('.work-open');
-  list.hidden = i >= 0; open.hidden = i < 0; document.body.classList.toggle('project-open', i >= 0); dim.to = i >= 0 ? 1 : 0; wake();
-  if (i < 0) { if (focus) $$('#projects button')[focus - 1]?.focus(); if (location.hash.startsWith('#project')) history.replaceState(null, '', '#work'); return; }
-  fillProject(open, projects[i], i);
-  history.replaceState(null, '', `#project-${i + 1}`); if (focus) open.focus({ preventScroll: true });
-  if (at() !== 'work') goTo('work');
+function syncFlip() { $('#flip').textContent = flipped ? 'Turn it back' : 'Flip the ID card'; }
+// The address follows the visitor. Links and opened projects add a step for the Back button, scrolling does not.
+const mark = (hash, step) => { if (location.hash !== hash) history[step ? 'pushState' : 'replaceState'](null, '', hash); };
+let stepped = false; // the open project has its own step, with the list one step behind it
+function choose(i, focus, leaving) {
+  const was = chosen, list = $('.work-list'), open = $('.work-open'); if (i < 0 && !focus && open.contains(document.activeElement)) focus = was + 1;
+  if (i >= 0 && list.contains(document.activeElement)) focus = true; // the list is about to be hidden: never leave the keyboard on a hidden button
+  chosen = i; list.hidden = i >= 0; open.hidden = i < 0; document.body.classList.toggle('project-open', i >= 0); dim.to = i >= 0 ? 1 : 0; wake();
+  if (i < 0) {
+    if (focus && !leaving) $$('#projects button')[focus - 1]?.focus({ preventScroll: true });
+    if (location.hash.startsWith('#project')) { if (stepped && !leaving) history.back(); else mark('#work'); }
+    stepped = false; return fit();
+  }
+  fillProject(open, projects[i], i); const hash = `#project-${i + 1}`;
+  if (was < 0) { stepped = at() === 'work' && location.hash === '#work'; mark(hash, true); } else mark(hash);
+  if (focus) open.focus({ preventScroll: true });
+  if (at() !== 'work') goTo('work'); fit();
 }
 function fillProject(open, p, i) {
   $('.num', open).textContent = `0${i + 1}`; $('.name', open).textContent = p.name; $('.status', open).textContent = p.status; $('.head', open).textContent = p.head;
   $('.nda', open).hidden = !p.nda; $('.nda b', open).textContent = p.nda || '';
   const pts = p.points.map((t, j) => el('p', t, j ? 'sub' : 'point')), body = p.body.split('\n\n').filter(Boolean).map(t => el('p', t));
-  $('.body', open).replaceChildren(...pts, ...body); $('.body', open).scrollTop = 0; $('.tags', open).replaceChildren(...p.tags.map(t => el('li', t, 'pill')));
+  $('.body', open).replaceChildren(...pts, ...body); $('.scroll', open).scrollTop = 0; $('.tags', open).replaceChildren(...p.tags.map(t => el('li', t, 'pill')));
   const a = $('.link', open), ok = /^(https?:|\/|[\w/-]+\.html)/.test(p.url); a.hidden = !ok; if (ok) a.href = p.url; const s = $('.soon', open); s.textContent = p.soon; s.hidden = !p.soon; $('.acts', open).hidden = !ok && !p.soon;
 }
 function setBook(on) {
-  bookOpen = on; document.body.classList.toggle('book-open', on); const b = $('#book'); b.textContent = on ? 'Close the diary' : 'Open my diary'; b.setAttribute('aria-expanded', on); $('#about-text').hidden = !on; wake(2);
+  bookOpen = on; document.body.classList.toggle('book-open', on); const b = $('#book'); b.textContent = on ? 'Close the diary' : 'Open my diary'; $('#about-text').hidden = !on; fit(); wake(2);
 }
 
 /* ---------- pointer ---------- */
@@ -220,25 +238,29 @@ function release(e, cancelled) {
 }
 canvas.addEventListener('pointerup', e => release(e, false)); canvas.addEventListener('pointercancel', e => release(e, true));
 canvas.addEventListener('pointerleave', () => { if (!drag) { setHot(-1); bookHover = false; } });
-function setHot(i) { if (hot === i) return; hot = i; $$('#projects button').forEach((b, j) => b.classList.toggle('hot', j === i)); if (i >= 0) rib[i].sway.v += 1.1; wake(); }
+function setHot(i) { if (hot === i) return; hot = i; $$('#projects button').forEach((b, j) => b.classList.toggle('hot', j === i)); if (i >= 0 && !calm) rib[i].sway.v += 1.1; wake(); }
 
-/* ---------- page copy ---------- */
-for (const k in story) for (const [part, text] of Object.entries(story[k])) $(`.s-${k} [data-t=${part}]`).textContent = text;
-$('#about-text').textContent = diaryText; $('.vcard .who').textContent = person.name; $('.vcard .does').textContent = person.role; $('.vcard .from').textContent = person.based;
+/* ---------- buttons and links (the words themselves are filled in by copy.js) ---------- */
 projects.forEach((p, i) => { const li = el('li'), b = el('button'); b.append(el('span', `0${i + 1}`, 'num'), el('b', p.name), el('span', p.status, 'status')); b.onclick = () => choose(i, true); b.onpointerenter = b.onfocus = () => setHot(i); b.onpointerleave = b.onblur = () => setHot(-1); li.append(b); $('#projects').append(li); });
-{ const mail = person.email || person.linkedin.replace(/^.*linkedin\.com/, 'linkedin.com').replace(/\/$/, ''), href = person.email ? `mailto:${person.email}` : person.linkedin; for (const [q, t] of [['.mail', mail], ['#reach', '']]) { const a = $(q); if (t) a.textContent = t; a.href = href; if (!person.email) { a.target = '_blank'; a.rel = 'noopener'; } } }
-$('.open-to').append(...person.openTo.map(t => el('li', t)));
-if (person.resume) $$('[data-resume]').forEach(a => { a.href = person.resume; a.hidden = false; });
+$('.work-open .scroll').addEventListener('scroll', more, { passive: true });
 $('#flip').onclick = () => setFlip(!flipped); $('#book').onclick = () => setBook(!bookOpen);
 $('.work-open .close').onclick = () => choose(-1, chosen + 1);
 $$('[data-step]').forEach(b => b.onclick = () => choose((chosen + +b.dataset.step + 4) % 4));
-$$('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); goTo(a.dataset.go); history.replaceState(null, '', `#${a.dataset.go}`); });
+$$('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); const to = a.dataset.go; if (e.detail === 0) arrive = to; if (chosen >= 0) choose(-1, 0, true); mark(`#${to}`, true); goTo(to); if (at() === to && arrive === to) land(); });
+let arrive = ''; // section a keyboard user asked for: focus moves there with the picture
+function land() { arrive = ''; $('.scene.on')?.focus({ preventScroll: true }); }
 $$('.scene').forEach(s => s.tabIndex = -1);
 function menu(on) { document.body.classList.toggle('menu-open', on); $('.menu').setAttribute('aria-expanded', on); }
 $('.menu').onclick = () => menu(!document.body.classList.contains('menu-open')); canvas.addEventListener('pointerdown', () => menu(false));
 $$('.nav a').forEach(a => a.addEventListener('click', () => menu(false)));
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.body.classList.contains('menu-open')) { menu(false); return $('.menu').focus(); } if (chosen >= 0) choose(-1, chosen + 1); else if (bookOpen) setBook(false); });
-function restore() { const h = location.hash.slice(1), m = h.match(/^project-([1-4])$/); if (m) { scrollTo(0, STOP.work.at * unit); choose(+m[1] - 1); } else if (STOP[h]) scrollTo(0, STOP[h].at * unit); }
+// Puts the page where its address says: on arrival at once, on Back and Forward with the usual move.
+function restore(moving) {
+  const h = location.hash.slice(1), m = h.match(/^project-([1-4])$/), to = m ? 'work' : STOP[h] ? h : moving ? 'card' : '';
+  if (!m && chosen >= 0) choose(-1, 0, false);
+  if (to && !moving) scrollTo(0, STOP[to].at * unit); else if (to && at() !== to) goTo(to);
+  if (m && chosen !== +m[1] - 1) { choose(+m[1] - 1); stepped = false; }
+}
 
 /* ---------- frame loop ---------- */
 let u = 0, intro = 110, last = 0, prevScene = null, lastScroll = 0;
@@ -251,13 +273,15 @@ const A = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, B = { p: new TH
 const tall = f => { let i = TALL.findIndex(k => k[0] >= f); if (i <= 0) i = 1; const a = TALL[i - 1], b = TALL[i], t = clamp((f - a[0]) / (b[0] - a[0]), 0, 1); return [1, 2, 3].map(k => lerp(a[k], b[k], t)); };
 
 function update(dt) {
-  const target = scrollY / unit; u = calm ? target : damp(u, target, 7, dt); if (Math.abs(u - target) > .0004) wake(.2); else u = target;
-  const vel = (scrollY - lastScroll) / unit; lastScroll = scrollY;
+  // with reduced motion there is no travelling shot: each section is a still picture, and scrolling fades from one to the next
+  const target = calm ? stillAt(scrollY / unit) : scrollY / unit; if (calm && target !== u) canvas.animate([{ opacity: 0 }, { opacity: 1 }], 260);
+  u = calm ? target : damp(u, target, 7, dt); if (Math.abs(u - target) > .0004) wake(.2); else u = target;
+  const vel = calm ? 0 : (scrollY - lastScroll) / unit; lastScroll = scrollY;
   const f = frameAt(u), here = sceneAt(u);
   if (here !== prevScene) enter(here);
   if (here !== 'about' && bookOpen) setBook(false);
   if (going === here) going = '';
-  if (here !== 'work' && chosen >= 0 && going !== 'work' && sceneAt(target) !== 'work') choose(-1);
+  if (here !== 'work' && chosen >= 0 && going !== 'work' && sceneAt(target) !== 'work') choose(-1, 0, true);
 
   // ID card
   if (intro < 110) { intro = Math.min(110, intro + dt * 24 * (u > .15 ? 4 : 1)); wake(.2); }
@@ -287,7 +311,7 @@ function update(dt) {
   // the mug stands between the camera and the bag until the notebook shot, as in the Blender file
   const mug = f >= 297 && !!mats.props; obj.Coffee_Cup.visible = obj.Coaster.visible = mug; if (shades.cupshadow) shades.cupshadow.visible = mug;
   for (const m of sheets) m.color.copy(paperTone).multiplyScalar(1 - .3 * Math.sin(Math.PI * clamp(pg * 1.15, 0, 1))); // pages dim as they stand up
-  if (!pulling) camOpen.to = bookOpen ? 1 : 0; camOpen.step(dt);
+  if (!pulling) camOpen.to = bookOpen ? 1 : 0; if (calm) camOpen.x = camOpen.to; camOpen.step(dt);
 
   // camera
   camPose(f, A); let cf = f; const co = smoothstep(camOpen.x, 0, 1);
@@ -307,15 +331,18 @@ function enter(name) {
   const lost = document.activeElement?.closest?.('.scene'); prevScene = name; document.body.dataset.at = name; $$('.scene').forEach(s => { const on = s.dataset.scene === name; s.classList.toggle('on', on); s.inert = !on; });
   if (lost && name && lost.dataset.scene !== name) $('.scene.on').focus({ preventScroll: true }); // keep keyboard users in the panel on screen
   $$('.nav a').forEach(a => a.dataset.go === name ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  $('.scene.on')?.scrollTo(0, 0); fit(); if (name && arrive === name) land();
+  if (name && chosen < 0 && (!going || going === name) && (location.hash || name !== 'card')) mark(`#${name}`);
   if (met[name] || calm) return; met[name] = true;
   if (name === 'work') rib.forEach((r, i) => setTimeout(() => { r.lift.v += 2.1; r.sway.v += .7; wake(2); }, 350 + i * 110));
   if (name === 'about') setTimeout(() => { if (!bookOpen && !drag) { bookHover = true; wake(2); setTimeout(() => { bookHover = false; wake(2); }, 750); } }, 700);
 }
 function tick(t) {
   const dt = Math.min(.05, (t - last) / 1000 || .016); const before = last; last = t; requestAnimationFrame(tick);
-  if (scrollY !== lastScroll) wake(1); if (before > awake) return; update(dt); renderer.render(scene, camera);
+  if (scrollY !== lastScroll) wake(1); if (before > awake) return; // judged on the frame before, so a slow frame cannot stop a movement halfway
+  update(dt); renderer.render(scene, camera);
 }
 for (const n of ['wheel', 'touchmove']) addEventListener(n, () => { going = ''; }, { passive: true });
-addEventListener('hashchange', () => ready && restore()); addEventListener('resize', () => resize()); addEventListener('scroll', () => wake(1), { passive: true });
-if (new URLSearchParams(location.search).has('debug')) document.head.append(el('style', '*{transition:none!important}')), window.bag = { step(s = 1) { for (let i = 0; i < s * 60; i++) update(1 / 60); renderer.render(scene, camera); }, get info() { return { u, scene: sceneAt(u), flipped, flip: flip.x, bookOpen, page: page.x, chosen, intro, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, screen(name) { const b = new THREE.Box3().setFromObject(obj[name]).getCenter(new THREE.Vector3()).project(camera); return [(b.x + 1) / 2 * W, (1 - b.y) / 2 * H]; }, obj };
+addEventListener('hashchange', () => ready && restore(true)); document.fonts.addEventListener?.('loadingdone', () => fit()); addEventListener('resize', () => resize()); addEventListener('scroll', () => wake(1), { passive: true });
+if (new URLSearchParams(location.search).has('debug')) document.head.append(el('style', '*{transition:none!important}')), window.bag = { step(s = 1) { for (let i = 0; i < s * 60; i++) update(1 / 60); renderer.render(scene, camera); }, get info() { return { u, scene: sceneAt(u), flipped, flip: flip.x, bookOpen, page: page.x, chosen, intro, stepped, going, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, screen(name) { const b = new THREE.Box3().setFromObject(obj[name]).getCenter(new THREE.Vector3()).project(camera); return [(b.x + 1) / 2 * W, (1 - b.y) / 2 * H]; }, obj };
 showLoad(); load().catch(e => { console.error(e); plain('The 3D scene could not load. Refresh to try again, or go straight to the work:'); });

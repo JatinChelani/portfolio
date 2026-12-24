@@ -24,19 +24,21 @@
 <link rel="preload" href="shared/3/backpack.glb" as="fetch" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
 <link rel="modulepreload" href="js/content.js">
+<link rel="modulepreload" href="js/copy.js">
 <link rel="modulepreload" href="js/print.js">
 <link rel="preload" href="shared/3/scene.json" as="fetch" crossorigin>
 <link rel="canonical" href="https://jatinchelani.github.io/portfolio/">
 <meta property="og:url" content="https://jatinchelani.github.io/portfolio/">
 </head>
 <body class="loading">
+<a class="skip" href="#work" data-go="work">Skip to projects</a>
 <canvas id="stage" aria-hidden="true"></canvas>
 
 <header class="bar">
   <a class="brand" href="#card" data-go="card" aria-label="Jatin Chelani, back to the start">JC</a>
   <nav class="nav" id="nav" aria-label="Sections">
     <a href="#work" data-go="work">Work</a>
-    <a href="#about" data-go="about">About Me</a>
+    <a href="#about" data-go="about">About me</a>
     <a href="#contact" data-go="contact">Contact</a>
     <a class="nav-resume" data-resume target="_blank" rel="noopener" hidden>Resume</a>
   </nav>
@@ -45,14 +47,15 @@
 
 <main>
   <section class="scene s-card" data-scene="card" aria-label="Introduction">
-    <p class="pill avail"><i></i>Available for Projects</p>
+    <p class="pill avail"><i></i>Available for projects</p>
     <h1 data-t="title"></h1>
     <p class="lead" data-t="text"></p>
     <p class="now" data-t="now"></p>
     <div class="row">
       <a class="btn btn-ink" href="#work" data-go="work">View projects</a>
-      <button class="btn btn-line" id="flip" aria-pressed="false">Flip the ID card</button>
+      <button class="btn btn-line" id="flip" disabled>Flip the ID card</button>
     </div>
+    <p class="cue" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5"/></svg>Scroll to unpack the bag</p>
   </section>
 
   <section class="scene s-work" data-scene="work" aria-label="Projects">
@@ -61,15 +64,17 @@
       <p class="lead" data-t="text"></p>
       <ol id="projects"></ol>
     </div>
-    <article class="work-open" hidden tabindex="-1" aria-live="polite">
+    <article class="work-open" hidden tabindex="-1" aria-label="Open project">
       <p class="meta"><span class="num"></span><b class="name"></b><span class="status"></span></p>
-      <h2 class="head"></h2>
-      <p class="nda" hidden><span>NDA</span><b></b></p>
-      <div class="body"></div>
-      <ul class="tags"></ul>
-      <div class="row acts">
-        <a class="btn btn-ink link">Read case study</a>
-        <span class="soon"></span>
+      <div class="scroll">
+        <h2 class="head"></h2>
+        <p class="nda" hidden><span>NDA</span><b></b></p>
+        <div class="body"></div>
+        <ul class="tags"></ul>
+        <div class="acts">
+          <a class="btn btn-ink link">Read case study</a>
+          <span class="soon"></span>
+        </div>
       </div>
       <div class="row foot">
         <button data-step="-1" aria-label="Previous project">Previous</button><button data-step="1" aria-label="Next project">Next</button><button class="close">All projects</button>
@@ -80,14 +85,14 @@
   <section class="scene s-about" data-scene="about" aria-label="About me">
     <h2 data-t="title"></h2>
     <p class="lead" data-t="text"></p>
-    <p id="about-text" class="sr" hidden></p>
-    <button class="btn btn-paper" id="book" aria-expanded="false">Open my diary</button>
+    <button class="btn btn-paper" id="book">Open my diary</button>
+    <div id="about-text" class="sr" hidden></div>
   </section>
 
   <section class="scene s-contact" data-scene="contact" aria-label="Contact">
     <h2 data-t="title"></h2>
     <div class="vcard">
-      <b class="mono" aria-hidden="true">JC</b>
+      <svg class="cup" viewBox="0 0 100 100" aria-hidden="true"><path d="M18 38 24 82Q26 90 36 90H56Q66 90 68 82L74 38ZM73 48C98 44 98 74 70 72M34 28C26 20 42 14 34 5M50 28C42 20 58 14 50 5M64 28C56 20 72 14 64 5"/></svg>
       <p class="who"></p>
       <p class="does"></p>
       <ul class="open-to"></ul>
@@ -111,7 +116,8 @@
   </ul>
 </div>
 <noscript><style>.line,#load{display:none}.plain[hidden]{display:grid!important}</style></noscript>
+<script type="module" src="js/copy.js"></script>
 <script type="module" src="js/main.js"></script>
-<script src="switcher.js" data-v="v23"></script>
+<script src="switcher.js" data-v="v24"></script>
 </body>
 </html>
