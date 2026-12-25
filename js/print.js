@@ -43,7 +43,7 @@ export async function diaryPage(d) {
 // Left page: four prints taped down. It is the back of a sheet, so the texture runs the other way.
 const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 export async function photoPage(d) {
-  await fonts(); const W = 1400, H = 2012, [c, x, shade] = paper(W, H, 'right'), pics = await Promise.all(d.photos.map(([f]) => image(`shared/3/${f}.webp`)));
+  await fonts(); const W = 1400, H = 2012, [c, x, shade] = paper(W, H, 'right'), pics = await Promise.all(d.photos.map(([f]) => image(`shared/4/${f}.webp`)));
   const spots = [[372, 512, 500, -.05], [948, 412, 580, .035], [968, 1130, 500, .045], [392, 1330, 500, -.03]]; // centre, photo width, turn
   for (const i of [1, 0, 2, 3]) {
     const [cx, cy, w, turn] = spots[i], p = pics[i], h = w * p.height / p.width, m = 26, foot = 96, X0 = -w / 2 - m, Y0 = -(h + m + foot) / 2;

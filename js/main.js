@@ -11,13 +11,16 @@ const less = matchMedia('(prefers-reduced-motion: reduce)'); let calm = less.mat
 
 /* ---------- timeline: scroll distance (in screens) to frame of the Blender camera path ---------- */
 const SEG = [ // from, to, frame at from, frame at to
-  [0, .5, 110, 110], [.5, 2.2, 110, 222], [2.2, 3.3, 222, 222], [3.3, 4.7, 222, 300],
-  [4.7, 5.8, 300, 300], [5.8, 7.2, 430, 488], [7.2, 8.0, 488, 488], [8.0, 9.4, 488, 576], [9.4, 9.8, 576, 576],
+  [0, .5, 110, 110], [.5, 2.2, 110, 222], [2.2, 4.8, 222, 222], [4.8, 6.2, 222, 300],
+  [6.2, 7.8, 300, 300], [7.8, 9.2, 430, 488], [9.2, 10, 488, 488], [10, 11.4, 488, 576], [11.4, 11.8, 576, 576],
 ];
-const END = 9.8;
-const STOP = { card: { at: 0, a: -1, b: .8 }, work: { at: 2.75, a: 1.95, b: 3.55 }, about: { at: 5.25, a: 4.4, b: 6.05 }, contact: { at: 7.6, a: 6.95, b: 8.25 }, end: { at: 9.8, a: 9.1, b: 99 } };
+const END = 11.8;
+const STOP = { card: { at: 0, a: -1, b: .8 }, work: { at: 2.5, a: 1.95, b: 5.05 }, about: { at: 7, a: 5.9, b: 8.05 }, contact: { at: 9.6, a: 8.95, b: 10.25 }, end: { at: 11.8, a: 11.1, b: 99 } };
+// the picture holds still over the bag while scrolling goes through the four projects, one after the other
+const STEP = .65, stepOf = u => clamp(Math.floor((u - 2.2) / STEP), 0, 3), stepAt = i => STOP.work.at + i * STEP;
+const DIARY = [6.15, 7.85]; // the diary lies open between these two points
 const frameAt = u => { for (const [a, b, f, g] of SEG) if (u <= b) return lerp(f, g, clamp((u - a) / (b - a), 0, 1)); return 576; };
-const stillAt = u => Object.values(STOP).reduce((a, s) => Math.abs(s.at - u) < Math.abs(a - u) ? s.at : a, 0);
+const stillAt = u => { const far = s => Math.max(s.a - u, u - s.b, 0); return Object.values(STOP).reduce((a, s) => far(s) < far(a) ? s : a).at; };
 const sceneAt = u => Object.keys(STOP).find(k => u >= STOP[k].a && u < STOP[k].b) || '';
 // portrait framing: [frame, width kept, shift x, shift y]
 const TALL = [[1, .56, 0, -.15], [120, .56, 0, -.15], [222, .64, 0, -.24], [300, .62, 0, -.27], [345, .84, 0, -.31], [430, .62, 0, -.27], [488, .6, 0, -.2], [576, .66, .12, -.12]];
@@ -54,11 +57,11 @@ const small = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) 
 const texLoader = new THREE.TextureLoader();
 const mats = {}, byGroup = {};
 async function tex(name) {
-  const t = await texLoader.loadAsync(`shared/3/${name}${small ? '-s' : ''}.webp`);
+  const t = await texLoader.loadAsync(`shared/4/${name}${small ? '-s' : ''}.webp`);
   t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return t;
 }
-const groupOf = n => [['Bag_', 'bag'], ['Patch_', 'detail'], ['Badge_', 'detail'], ['Keychain_', 'detail'], ['Ribbon_', 'ribbon'], ['ID_', 'card'], ['NB_', 'notebook'], ['Coffee', 'props'], ['Coaster', 'props'], ['Cutting_Mat_Print', 'mat'], ['Cutting_Mat', 'props'], ['Desk_Top', 'desk'], ['Desk', 'props'], ['Whiteboard_Face', 'board'], ['Whiteboard', 'props'], ['Backdrop', 'backdrop']].find(([p]) => n.startsWith(p))?.[1];
+const groupOf = n => [['Bag_', 'bag'], ['Patch_', 'detail'], ['Badge_', 'detail'], ['Keychain_', 'shoe'], ['Ribbon_', 'ribbon'], ['ID_', 'card'], ['NB_', 'notebook'], ['Coffee', 'cup'], ['Coaster', 'cup'], ['Cutting_Mat_Print', 'mat'], ['Cutting_Mat', 'props'], ['Desk_Top', 'desk'], ['Desk', 'props'], ['Whiteboard_Face', 'board'], ['Whiteboard', 'props'], ['Backdrop', 'backdrop']].find(([p]) => n.startsWith(p))?.[1];
 
 let data, obj = {}, ready = false;
 const pct = {}; const showLoad = () => { const v = Object.values(pct), p = v.reduce((a, b) => a + b, 0) / Math.max(4, v.length); $('#load').textContent = `Packing the bag ${Math.round(100 * p)}%`; $('.line').style.setProperty('--p', p); };
@@ -70,18 +73,18 @@ async function load() {
   const track = (k, p) => p.then(r => { pct[k] = 1; showLoad(); return r; });
   pct.glb = 0;
   const [gltf, d] = await Promise.all([
-    track('glb', gl.loadAsync('shared/3/backpack.glb', e => { if (e.total) { pct.glb = e.loaded / e.total * .9; showLoad(); } })),
-    track('json', fetch('shared/3/scene.json').then(r => r.json())),
+    track('glb', gl.loadAsync('shared/4/backpack.glb', e => { if (e.total) { pct.glb = e.loaded / e.total * .9; showLoad(); } })),
+    track('json', fetch('shared/4/scene.json').then(r => r.json())),
   ]);
   data = d; HINGE = d.hinge[0];
   gltf.scene.traverse(o => { obj[o.name] = o; if (o.isMesh) { const g = groupOf(o.name); (byGroup[g] ||= []).push(o); o.visible = false; } });
   scene.add(gltf.scene);
-  const put = async g => { if (g === 'notebook') { dots = await texLoader.loadAsync('shared/3/paper.webp'); dots.flipY = false; dots.colorSpace = THREE.SRGBColorSpace; dots.anisotropy = 4; } const t = await (early[g] || tex(g)); renderer.initTexture(t); applyGroup(g, t); wake(); };
+  const put = async g => { if (g === 'notebook') { dots = await texLoader.loadAsync('shared/4/paper.webp'); dots.flipY = false; dots.colorSpace = THREE.SRGBColorSpace; dots.anisotropy = 4; } const t = await (early[g] || tex(g)); renderer.initTexture(t); applyGroup(g, t); wake(); };
   await Promise.all([track('a', put('backdrop')), track('b', put('card'))]);
   buildInteractives(); ready = true; resize(true); restore();
   await document.fonts.ready;
-  document.body.classList.remove('loading'); $('#flip').disabled = false; startIntro(); fit();
-  for (const g of ['bag', 'ribbon', 'mat', 'desk', 'board', 'notebook', 'props', 'detail']) await put(g).catch(e => console.error('texture', g, e));
+  document.body.classList.remove('loading'); startIntro(); fit();
+  for (const g of ['bag', 'ribbon', 'mat', 'desk', 'board', 'notebook', 'props', 'cup', 'shoe', 'detail']) await put(g).catch(e => console.error('texture', g, e));
   await Promise.all(['nbshadow', 'cupshadow'].map(shadow)); wake(2);
 }
 
@@ -109,7 +112,7 @@ function leaf(o, map) {
 // Baked shadows on the mat, multiplied over it. Notebook: red channel closed, green channel open. Mug: red only.
 const shades = {};
 async function shadow(name) {
-  const [t, r] = await Promise.all([texLoader.loadAsync(`shared/3/${name}.webp`), fetch(`shared/3/${name}.json`).then(r => r.json())]); t.colorSpace = THREE.NoColorSpace;
+  const [t, r] = await Promise.all([texLoader.loadAsync(`shared/4/${name}.webp`), fetch(`shared/4/${name}.json`).then(r => r.json())]); t.colorSpace = THREE.NoColorSpace;
   const [x0, x1, y0, y1] = r, m = shades[name] = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.ShaderMaterial({
     uniforms: { t: { value: t }, p: { value: 0 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
@@ -124,7 +127,7 @@ const spring = (x = 0, k = 70, c = 12) => ({ x, v: 0, to: x, k, c, step(dt) { co
 const flip = spring(0, 62, 10.5), swing = spring(0, 40, 4), page = spring(0, 38, 11.5), strap = spring(0, 160, 24), camOpen = spring(0, 26, 10), dim = spring(0, 60, 15);
 const rib = [0, 1, 2, 3].map(() => ({ lift: spring(0, 90, 11), out: spring(0, 70, 14), sway: spring(0, 60, 4.5) }));
 const targets = [], angleTable = [];
-let chosen = -1, hot = -1, bookOpen = false, bookHover = false, flipped = false, drag = null, base = [];
+let chosen = -1, hot = -1, pointed = -1, passed = -1, seek = 0, bookOpen = false, bookHover = false, inDiary = false, flipped = false, drag = null, base = [];
 
 function hitBox(mesh, info, grow = .04) {
   mesh.geometry.computeBoundingBox(); const b = mesh.geometry.boundingBox, s = b.getSize(new THREE.Vector3()).addScalar(grow * 2);
@@ -134,6 +137,7 @@ function hitBox(mesh, info, grow = .04) {
 function buildInteractives() {
   hitBox(obj.ID_Card, { type: 'card' });
   for (let i = 0; i < 4; i++) { const r = obj[`Ribbon_Project${i + 1}`]; hitBox(r, { type: 'ribbon', i }, .05); base[i] = { p: r.position.clone(), q: r.quaternion.clone() }; }
+  const row = new THREE.Box3(); for (let i = 1; i < 5; i++) row.expandByObject(obj[`Ribbon_Project${i}`]); row.getCenter(tops); tops.y = row.max.y + .015;
   hitBox(obj.NB_Front, { type: 'book' }, .01); hitBox(obj.NB_Back, { type: 'book' }, .01); hitBox(obj.NB_Leaf_1, { type: 'book' }, .005);
   hitBox(obj.Coffee_Cup, { type: 'mug' });
   // printed insert on the back of the holder, cut from the same outline as the front print
@@ -169,16 +173,15 @@ function morph(name, frame) {
 /* ---------- actions, shared by the 3D objects and the buttons ---------- */
 const at = () => sceneAt(calm ? stillAt(scrollY / unit) : scrollY / unit);
 let going = ''; // section a click is scrolling to, so an opened project survives the trip
-function goTo(name) { if (!ready) return document.body.classList.toggle('first', name === 'card'); /* restore() goes there once the scene is in */ going = name; scrollTo({ top: STOP[name].at * unit, behavior: calm ? 'instant' : 'smooth' }); }
-function setFlip(on) { flipped = on; const n = Math.round(flip.to / Math.PI); if ((Math.abs(n) % 2 === 1) !== on) flip.to = (n + 1) * Math.PI; if (calm) flip.x = flip.to; syncFlip(); wake(); }
-function syncFlip() { $('#flip').textContent = flipped ? 'Turn it back' : 'Flip the ID card'; }
+function goTo(name, where = STOP[name]?.at) { if (!ready) return document.body.classList.toggle('first', name === 'card'); /* restore() goes there once the scene is in */ going = name; scrollTo({ top: where * unit, behavior: calm ? 'instant' : 'smooth' }); }
+function setFlip(on) { flipped = on; const n = Math.round(flip.to / Math.PI); if ((Math.abs(n) % 2 === 1) !== on) flip.to = (n + 1) * Math.PI; if (calm) flip.x = flip.to; wake(); }
 // The address follows the visitor. Links and opened projects add a step for the Back button, scrolling does not.
 const mark = (hash, step) => { if (location.hash !== hash) history[step ? 'pushState' : 'replaceState'](null, '', hash); };
 let stepped = false; // the open project has its own step, with the list one step behind it
 function choose(i, focus, leaving) {
   const was = chosen, list = $('.work-list'), open = $('.work-open'); if (i < 0 && !focus && open.contains(document.activeElement)) focus = was + 1;
   if (i >= 0 && list.contains(document.activeElement)) focus = true; // the list is about to be hidden: never leave the keyboard on a hidden button
-  chosen = i; list.hidden = i >= 0; open.hidden = i < 0; document.body.classList.toggle('project-open', i >= 0); dim.to = i >= 0 ? 1 : 0; wake();
+  chosen = i; list.hidden = i >= 0; open.hidden = i < 0; document.body.classList.toggle('project-open', i >= 0); dim.to = i >= 0 ? 1 : 0; pointed = -1; light(); wake();
   if (i < 0) {
     if (focus && !leaving) $$('#projects button')[focus - 1]?.focus({ preventScroll: true });
     if (location.hash.startsWith('#project')) { if (stepped && !leaving) history.back(); else mark('#work'); }
@@ -187,7 +190,8 @@ function choose(i, focus, leaving) {
   fillProject(open, projects[i], i); const hash = `#project-${i + 1}`;
   if (was < 0) { stepped = at() === 'work' && location.hash === '#work'; mark(hash, true); } else mark(hash);
   if (focus) open.focus({ preventScroll: true });
-  if (at() !== 'work') goTo('work'); fit();
+  if (at() !== 'work') { seek = stepAt(i); goTo('work', seek); } else if (stepOf(scrollY / unit) !== i) { scrollTo(0, stepAt(i) * unit); if (sceneAt(u) === 'work' && !calm) { u = stepAt(i); lastScroll = scrollY; } else seek = stepAt(i); } // the picture stands still here, so this only moves the highlight along
+  fit();
 }
 function fillProject(open, p, i) {
   $('.num', open).textContent = `0${i + 1}`; $('.name', open).textContent = p.name; $('.status', open).textContent = p.status; $('.head', open).textContent = p.head;
@@ -197,16 +201,21 @@ function fillProject(open, p, i) {
   const a = $('.link', open), ok = /^(https?:|\/|[\w/-]+\.html)/.test(p.url); a.hidden = !ok; if (ok) a.href = p.url; const s = $('.soon', open); s.textContent = p.soon; s.hidden = !p.soon; $('.acts', open).hidden = !ok && !p.soon;
 }
 function setBook(on) {
-  bookOpen = on; document.body.classList.toggle('book-open', on); const b = $('#book'); b.textContent = on ? 'Close the diary' : 'Open my diary'; $('#about-text').hidden = !on; fit(); wake(2);
+  bookOpen = on; document.body.classList.toggle('book-open', on); $('#book').textContent = `${press} the diary to ${on ? 'close' : 'open'} it`; $('#about-text').hidden = !on; fit(); wake(2);
 }
 
 /* ---------- pointer ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), look = { x: 0, y: 0, tx: 0, ty: 0 };
-function pick(e) { ptr.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); ray.setFromCamera(ptr, camera); const h = ray.intersectObjects(targets.filter(t => t.parent.visible), false)[0]; return h ? { ...h.object.userData, point: h.point } : null; }
+const press = matchMedia('(hover:none)').matches ? 'Tap' : 'Click';
+$('#hint').textContent = `${press} a ribbon to view the project`;
+function pick(e) { ptr.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); ray.setFromCamera(ptr, camera); const h = ray.intersectObjects(targets.filter(t => t.parent.visible), false)[0]; if (h?.object.userData.type === 'card' && !['card', 'end'].includes(at())) return null; /* the card only answers in its own section */ return h ? { ...h.object.userData, point: h.point } : null; }
 let HINGE = 0; const deck = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.25);
 const deskX = e => { ptr.set(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); ray.setFromCamera(ptr, camera); return ray.ray.intersectPlane(deck, v1) ? v1.x : HINGE; };
 const pageFor = angle => { if (angle > 3.05) return 1; let i = angleTable.findIndex(a => a >= angle); if (i <= 0) return 0; const t = (angle - angleTable[i - 1]) / (angleTable[i] - angleTable[i - 1] || 1); return (i - 1 + t) / 36; };
 
+// Browsers repeat the last mouse position when the page changes under it. Only a real movement may take the highlight from scrolling.
+const mouse = { x: -1, y: -1 }, moved = e => e.clientX !== mouse.x || e.clientY !== mouse.y;
+addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
 canvas.addEventListener('pointerdown', e => {
   if (!ready || e.button) return; const h = pick(e); drag = { h, x0: e.clientX, y0: e.clientY, x: e.clientX, t: e.timeStamp, vx: 0, moved: false, from: flip.x, wasOpen: bookOpen };
   if (!h) return; if (h.type === 'book') drag.R = Math.max(.55, Math.abs(deskX(e) - HINGE)); if (h.type === 'card' || h.type === 'book') canvas.setPointerCapture(e.pointerId);
@@ -217,33 +226,35 @@ canvas.addEventListener('pointermove', e => {
     const dx = e.clientX - drag.x0; if (!drag.moved && Math.hypot(dx, e.clientY - drag.y0) > 6) drag.moved = true;
     const dt = Math.max(1, e.timeStamp - drag.t); drag.vx = lerp(drag.vx, (e.clientX - drag.x) / dt, .5); drag.x = e.clientX; drag.t = e.timeStamp;
     if (!drag.moved || !drag.h) return;
-    if (drag.h.type === 'card') { drag.spin = drag.from + dx / (Math.min(W, H) * .24); canvas.style.cursor = 'grabbing'; }
+    if (drag.h.type === 'card' && (drag.spin !== undefined || at() === 'card')) { drag.spin = drag.from + dx / (Math.min(W, H) * .24); canvas.style.cursor = 'grabbing'; }
     if (drag.h.type === 'book' && at() === 'about') { drag.page = pageFor(Math.acos(clamp((deskX(e) - HINGE) / drag.R, -1, 1))); canvas.style.cursor = 'grabbing'; }
     return;
   }
-  if (e.pointerType === 'touch') return; const h = pick(e); setHot(h?.type === 'ribbon' ? h.i : -1); bookHover = h?.type === 'book' && at() === 'about' && !bookOpen;
+  if (e.pointerType === 'touch') return; const h = pick(e); if (moved(e)) setHot(h?.type === 'ribbon' ? h.i : -1); bookHover = h?.type === 'book' && at() === 'about' && !bookOpen;
   canvas.style.cursor = h ? ((h.type === 'card' && at() !== 'end') || (h.type === 'book' && at() === 'about') ? 'grab' : 'pointer') : '';
 });
 function release(e, cancelled) {
   const d = drag; drag = null; canvas.style.cursor = ''; if (!d || !ready) return; wake(2);
-  if (d.spin !== undefined) { const vx = cancelled ? 0 : clamp(d.vx, -1.6, 1.6), n = Math.round((d.spin + vx * 1.2) / Math.PI); flip.x = d.spin; flip.v = vx * 5; flip.to = n * Math.PI; flipped = Math.abs(n) % 2 === 1; return syncFlip(); }
+  if (d.spin !== undefined) { const vx = cancelled ? 0 : clamp(d.vx, -1.6, 1.6), n = Math.round((d.spin + vx * 1.2) / Math.PI); flip.x = d.spin; flip.v = vx * 5; flip.to = n * Math.PI; flipped = Math.abs(n) % 2 === 1; return; }
   if (d.page !== undefined) { const throwing = Math.abs(d.vx) > .5; return setBook(throwing ? d.vx < 0 : d.wasOpen ? d.page > .5 : d.page > .28); }
   if (d.moved || cancelled) return;
   if (!d.h) { if (chosen >= 0) choose(-1); return; }
   const here = at(), { type, i } = d.h;
   if (type === 'ribbon') choose(chosen === i && here === 'work' ? -1 : i);
-  if (type === 'card') here === 'end' || here === 'contact' ? goTo('card') : setFlip(!flipped);
-  if (type === 'book') here === 'about' ? setBook(!bookOpen) : goTo('about');
+  if (type === 'card') here === 'end' ? goTo('card') : setFlip(!flipped);
+  if (type === 'book') inDiary ? setBook(!bookOpen) : goTo('about');
   if (type === 'mug') goTo('contact');
 }
 canvas.addEventListener('pointerup', e => release(e, false)); canvas.addEventListener('pointercancel', e => release(e, true));
 canvas.addEventListener('pointerleave', () => { if (!drag) { setHot(-1); bookHover = false; } });
-function setHot(i) { if (hot === i) return; hot = i; $$('#projects button').forEach((b, j) => b.classList.toggle('hot', j === i)); if (i >= 0 && !calm) rib[i].sway.v += 1.1; wake(); }
+// One project is lit at a time: the one being pointed at, or else the one scrolling has reached.
+function setHot(i) { pointed = i; light(); }
+function light() { const i = pointed >= 0 ? pointed : chosen >= 0 ? -1 : passed; if (hot === i) return; hot = i; $$('#projects button').forEach((b, j) => b.classList.toggle('hot', j === i)); if (i >= 0 && !calm) rib[i].sway.v += 1.1; wake(); }
 
 /* ---------- buttons and links (the words themselves are filled in by copy.js) ---------- */
-projects.forEach((p, i) => { const li = el('li'), b = el('button'); b.append(el('span', `0${i + 1}`, 'num'), el('b', p.name), el('span', p.status, 'status')); b.onclick = () => choose(i, true); b.onpointerenter = b.onfocus = () => setHot(i); b.onpointerleave = b.onblur = () => setHot(-1); li.append(b); $('#projects').append(li); });
+projects.forEach((p, i) => { const li = el('li'), b = el('button'); b.append(el('span', `0${i + 1}`, 'num'), el('b', p.name), el('span', p.status, 'status')); b.onclick = () => choose(i, true); b.onpointerenter = e => moved(e) && setHot(i); b.onfocus = () => setHot(i); b.onpointerleave = b.onblur = () => setHot(-1); li.append(b); $('#projects').append(li); });
 $('.work-open .scroll').addEventListener('scroll', more, { passive: true });
-$('#flip').onclick = () => setFlip(!flipped); $('#book').onclick = () => setBook(!bookOpen);
+$('#book').onclick = () => setBook(!bookOpen);
 $('.work-open .close').onclick = () => choose(-1, chosen + 1);
 $$('[data-step]').forEach(b => b.onclick = () => choose((chosen + +b.dataset.step + 4) % 4));
 $$('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); const to = a.dataset.go; if (e.detail === 0) arrive = to; if (chosen >= 0) choose(-1, 0, true); mark(`#${to}`, true); goTo(to); if (at() === to && arrive === to) land(); });
@@ -263,6 +274,7 @@ function restore(moving) {
 }
 
 /* ---------- frame loop ---------- */
+history.scrollRestoration = 'manual'; // restore() does this from the address
 let u = 0, intro = 110, last = 0, prevScene = null, lastScroll = 0;
 function startIntro() { u = scrollY / unit; if (u < .3 && !calm) intro = 6; lastScroll = scrollY; requestAnimationFrame(t => { last = t; tick(t); }); }
 function camPose(f, out) {
@@ -279,7 +291,9 @@ function update(dt) {
   const vel = calm ? 0 : (scrollY - lastScroll) / unit; lastScroll = scrollY;
   const f = frameAt(u), here = sceneAt(u);
   if (here !== prevScene) enter(here);
-  if (here !== 'about' && bookOpen) setBook(false);
+  const pos = calm ? scrollY / unit : u, reached = here === 'work' ? stepOf(pos) : -1; if (seek && Math.abs(pos - seek) < .05) seek = 0;
+  if (reached !== passed) { passed = reached; pointed = -1; if (chosen >= 0 && reached >= 0 && reached !== chosen && !seek) { choose(-1, 0, true); mark('#work'); } light(); }
+  const open = u >= DIARY[0] && u <= DIARY[1]; if (open !== inDiary) { inDiary = open; if (!open) { if (bookOpen) setBook(false); } else if (!going || going === 'about') setBook(true); }
   if (going === here) going = '';
   if (here !== 'work' && chosen >= 0 && going !== 'work' && sceneAt(target) !== 'work') choose(-1, 0, true);
 
@@ -309,13 +323,13 @@ function update(dt) {
   pose('NB_Elastic', 299 + clamp(strap.x, 0, 1) * 9); for (const n of ['NB_Front', 'NB_Spine', 'NB_Leaf_1', 'NB_Leaf_2', 'NB_Leaf_3']) pose(n, bf); for (const n in data.morph) morph(n, bf);
   if (shades.nbshadow) shades.nbshadow.material.uniforms.p.value = smoothstep(pg, .3, .8);
   // the mug stands between the camera and the bag until the notebook shot, as in the Blender file
-  const mug = f >= 297 && !!mats.props; obj.Coffee_Cup.visible = obj.Coaster.visible = mug; if (shades.cupshadow) shades.cupshadow.visible = mug;
+  const mug = f >= 297 && !!mats.cup; obj.Coffee_Cup.visible = obj.Coaster.visible = mug; if (shades.cupshadow) shades.cupshadow.visible = mug;
   for (const m of sheets) m.color.copy(paperTone).multiplyScalar(1 - .3 * Math.sin(Math.PI * clamp(pg * 1.15, 0, 1))); // pages dim as they stand up
   if (!pulling) camOpen.to = bookOpen ? 1 : 0; if (calm) camOpen.x = camOpen.to; camOpen.step(dt);
 
   // camera
-  camPose(f, A); let cf = f; const co = smoothstep(camOpen.x, 0, 1);
-  if (co > 0 && f >= 294 && f <= 445) { camPose(345, B); A.p.lerp(B.p, co); A.q.slerp(B.q, co); cf = lerp(f > 400 ? 430 : 300, 345, co); }
+  camPose(f, A); let cf = f; const co = smoothstep(camOpen.x, 0, 1) * smoothstep(f, 288, 300) * (1 - smoothstep(f, 430, 445));
+  if (co > 0) { camPose(345, B); A.p.lerp(B.p, co); A.q.slerp(B.q, co); cf = lerp(f, 345, co); }
   const desk = smoothstep(f, 270, 300) * (1 - smoothstep(f, 430, 450));
   look.x = damp(look.x, drag ? look.x : look.tx, 3, dt); look.y = damp(look.y, drag ? look.y : look.ty, 3, dt);
   const amp = calm ? 0 : clamp(A.p.distanceTo(v2.set(0, 1.5, 1)) * .012, .03, .16) * (here === 'about' ? .35 : 1);
@@ -325,7 +339,9 @@ function update(dt) {
   sy += headroom / H * k / asp; // keep the subject centred in the space below the header
   const near = .25, l = near * (sx - .5 * k) / A.foc, r = near * (sx + .5 * k) / A.foc, h = near * .5 * k / asp / A.foc, c = near * sy / A.foc;
   camera.projectionMatrix.makePerspective(l, r, c + h, c - h, near, 140); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  if (here === 'work') { v1.copy(tops).project(camera); hint.style.translate = `${((v1.x + 1) / 2 * W).toFixed(1)}px ${Math.max((1 - v1.y) / 2 * H, headroom * 2 + 24).toFixed(1)}px`; } // the line above the ribbons moves with the bag
 }
+const hint = $('#hint'), tops = new THREE.Vector3();
 const met = {};
 function enter(name) {
   const lost = document.activeElement?.closest?.('.scene'); prevScene = name; document.body.dataset.at = name; $$('.scene').forEach(s => { const on = s.dataset.scene === name; s.classList.toggle('on', on); s.inert = !on; });
@@ -335,14 +351,14 @@ function enter(name) {
   if (name && chosen < 0 && (!going || going === name) && (location.hash || name !== 'card')) mark(`#${name}`);
   if (met[name] || calm) return; met[name] = true;
   if (name === 'work') rib.forEach((r, i) => setTimeout(() => { r.lift.v += 2.1; r.sway.v += .7; wake(2); }, 350 + i * 110));
-  if (name === 'about') setTimeout(() => { if (!bookOpen && !drag) { bookHover = true; wake(2); setTimeout(() => { bookHover = false; wake(2); }, 750); } }, 700);
+  if (name === 'card') setTimeout(() => { if (!drag && !flipped && at() === 'card') { flip.v += 5.5; wake(2); } }, 5200); // a small turn of the card, to show that it can be turned
 }
 function tick(t) {
   const dt = Math.min(.05, (t - last) / 1000 || .016); const before = last; last = t; requestAnimationFrame(tick);
   if (scrollY !== lastScroll) wake(1); if (before > awake) return; // judged on the frame before, so a slow frame cannot stop a movement halfway
   update(dt); renderer.render(scene, camera);
 }
-for (const n of ['wheel', 'touchmove']) addEventListener(n, () => { going = ''; }, { passive: true });
+for (const n of ['wheel', 'touchmove']) addEventListener(n, () => { going = ''; seek = 0; }, { passive: true });
 addEventListener('hashchange', () => ready && restore(true)); document.fonts.addEventListener?.('loadingdone', () => fit()); addEventListener('resize', () => resize()); addEventListener('scroll', () => wake(1), { passive: true });
-if (new URLSearchParams(location.search).has('debug')) document.head.append(el('style', '*{transition:none!important}')), window.bag = { step(s = 1) { for (let i = 0; i < s * 60; i++) update(1 / 60); renderer.render(scene, camera); }, get info() { return { u, scene: sceneAt(u), flipped, flip: flip.x, bookOpen, page: page.x, chosen, intro, stepped, going, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, screen(name) { const b = new THREE.Box3().setFromObject(obj[name]).getCenter(new THREE.Vector3()).project(camera); return [(b.x + 1) / 2 * W, (1 - b.y) / 2 * H]; }, obj };
+if (new URLSearchParams(location.search).has('debug')) document.head.append(el('style', '*{transition:none!important}')), window.bag = { step(s = 1) { for (let i = 0; i < s * 60; i++) update(1 / 60); renderer.render(scene, camera); }, get info() { return { u, scene: sceneAt(u), flipped, flip: flip.x, bookOpen, page: page.x, chosen, hot, passed, intro, stepped, going, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, screen(name) { const b = new THREE.Box3().setFromObject(obj[name]).getCenter(new THREE.Vector3()).project(camera); return [(b.x + 1) / 2 * W, (1 - b.y) / 2 * H]; }, obj };
 showLoad(); load().catch(e => { console.error(e); plain('The 3D scene could not load. Refresh to try again, or go straight to the work:'); });

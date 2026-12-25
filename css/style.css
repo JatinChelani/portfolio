@@ -24,7 +24,6 @@ body.loading{overflow:hidden;height:100svh}
 .s-card h1{font-size:clamp(2.75rem,4.3vw,4rem);line-height:1;margin-top:20px}
 .now{color:var(--soft);font-size:.9375rem;line-height:1.55;margin-top:12px;max-width:26em}
 .s-card .row,.s-end .row{margin-top:26px}
-.btn:disabled{opacity:.55;cursor:default}
 .cue{display:flex;align-items:center;gap:8px;margin-top:22px;font-size:.875rem;color:var(--soft)}
 .cue svg{width:16px;height:16px;fill:none;stroke:var(--head);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:nudge 1.6s var(--ease) 2.5s 3}
 @keyframes nudge{50%{transform:translateY(4px)}}
@@ -37,9 +36,16 @@ body.loading{overflow:hidden;height:100svh}
 .num{font:italic 400 1.1875rem/1 var(--serif)}
 #projects b{justify-self:start;font-weight:600;line-height:1.3;background:linear-gradient(var(--head),var(--head)) 0 100%/0 1.5px no-repeat;transition:background-size .3s var(--ease)}
 .status{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.2}
-#projects button:is(:hover,:focus-visible,.hot){background:rgba(255,250,242,.8)}
+#projects button.hot{background:rgba(255,250,242,.8)}
 #projects button:active{background:#fff}
-#projects button:is(:hover,:focus-visible,.hot) b{background-size:100% 1.5px}
+#projects button.hot b{background-size:100% 1.5px}
+
+/* small white lines that say what a click does: above the ribbons, and under the title of the diary */
+.hint{font-size:.875rem;font-weight:500;line-height:1.3;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.6)}
+button.hint{min-height:44px;padding:8px 12px;border:0;background:none;cursor:pointer}
+#hint{position:fixed;z-index:2;left:0;top:0;white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .3s;pointer-events:none}
+#hint::before{content:"";position:absolute;z-index:-1;inset:-10px -34px;background:radial-gradient(closest-side,rgba(18,15,12,.82),rgba(18,15,12,.7) 55%,rgba(18,15,12,0))}
+body[data-at=work]:not(.project-open,.loading) #hint{opacity:1}
 
 /* an open project: the lights go down and its ribbon steps forward. Its name and its controls stay put, the middle scrolls */
 body.project-open .s-work{--on:#fff;--soft:#e9e2d8;--head:#ffc4a3;--wash:20,16,12}
@@ -77,9 +83,7 @@ body.project-open .s-work::before{background:linear-gradient(90deg,rgba(var(--wa
 .s-about::before{inset:-40px -100vw -56px;background:linear-gradient(rgba(var(--wash),.82),rgba(var(--wash),.62) 62%,rgba(var(--wash),0));-webkit-mask-image:none;mask-image:none}
 .s-about h2{font-size:clamp(2.25rem,3.6vw,3.25rem)}
 .s-about .lead{margin-top:6px}
-.s-about .btn{margin-top:14px}
-.btn-paper{color:var(--ink);background:#fbf4e8;box-shadow:0 2px 0 #cdbfa9,0 10px 18px -10px rgba(0,0,0,.6)}
-.btn-paper:hover{background:#fff}
+.s-about .hint{margin-top:2px}
 body.book-open .s-about .lead{display:none}
 .sr:not([hidden]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #about-text h3{font:italic 400 1.375rem/1.1 var(--serif);color:var(--head)}
@@ -140,7 +144,7 @@ body:not(.loading) .loader{opacity:0;visibility:hidden}
 /* on a phone the drawn page is too small to read, so its words are set below it */
 @media (max-aspect-ratio:1/1) and (max-width:600px){
   body.book-open .s-about h2{display:none}
-  .s-about{display:flex;flex-direction:column;align-items:center}.s-about>*{width:100%}.s-about .btn{width:auto;order:2}
+  .s-about{display:flex;flex-direction:column;align-items:center}.s-about>*{width:100%}.s-about .hint{width:auto}
   #about-text:not([hidden]){position:static;width:100%;height:auto;overflow:visible;clip-path:none;font-size:1rem;line-height:1.45;text-align:left}
   #about-text h3{margin-top:14px}
   #about-text li{padding:7px 0;border-top:1px solid rgba(255,250,241,.24)}#about-text h3+ul{margin-top:8px}
@@ -151,7 +155,7 @@ body:not(.loading) .loader{opacity:0;visibility:hidden}
   .scene{top:calc(var(--bar) + 20px)}
   .s-card{top:calc(50% + var(--bar)/2)}.s-card h1{font-size:2.6rem;margin-top:14px}.s-card .row{margin-top:16px}.lead{font-size:1rem;margin-top:8px}.now{font-size:.875rem;margin-top:8px}.cue{margin-top:12px}
   h2{font-size:2.1rem}
-  .s-about{top:calc(var(--bar) + 10px)}.s-about h2{font-size:1.9rem}.s-about .lead{margin-top:2px}.s-about .btn{margin-top:8px}
+  .s-about{top:calc(var(--bar) + 10px)}.s-about h2{font-size:1.9rem}.s-about .lead{margin-top:2px}.s-about .hint{margin-top:0}
   #projects{margin-top:8px}#projects button{min-height:44px;padding:8px 12px}
   .acts,.foot{margin-top:10px}.work-open:not([hidden]){max-height:calc(100svh - var(--bar) - 32px)}
   .vcard{margin-top:16px}
@@ -164,14 +168,14 @@ body:not(.loading) .loader{opacity:0;visibility:hidden}
   .s-card{top:calc(50% + var(--bar)/2);width:38vw}.s-card h1{font-size:2rem;margin-top:10px}.s-card .row{margin-top:14px}.avail{padding:6px 14px}
   h2{font-size:1.8rem}.s-work{width:clamp(280px,37vw,400px)}.s-work::before{right:-14vw}.s-work .head{font-size:1.5rem}
   .work-open:not([hidden]){max-height:calc(100svh - var(--bar) - 20px)}.work-open .scroll{margin-top:6px}.foot{margin-top:4px}.nda,.body{margin-top:8px}
-  .s-about{display:flex;align-items:center;justify-content:center;gap:20px;top:calc(var(--bar) + 6px)}.s-about .lead{display:none}.s-about .btn{margin:0}
+  .s-about{display:flex;align-items:center;justify-content:center;gap:20px;top:calc(var(--bar) + 6px)}.s-about .lead{display:none}.s-about .hint{margin:0}
   .s-contact{width:clamp(320px,44vw,400px)}.s-contact h2{max-width:none}.vcard{aspect-ratio:auto;margin-top:12px;padding:16px 20px}.cup{top:14px;width:38px}
   .open-to{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:8px}
 }
 /* text made larger, or a very small window: if the words outgrow their space, the panel fills the side and scrolls */
 .scene.long{top:calc(var(--bar) + env(safe-area-inset-top));bottom:0;left:0;transform:none;overflow-y:auto;pointer-events:auto;padding:20px var(--pad) 28px;width:max(50vw,340px);max-width:100%;background:rgba(var(--wash),.94)}
 .scene.long::before{display:none}
-.s-about.long,.s-about.long .btn{margin-inline:0}.s-about.long{width:100%;display:block}
+.s-about.long{margin-inline:0}.s-about.long{width:100%;display:block}
 .long .work-open:not([hidden]){max-height:none}.long .work-open .scroll{overflow:visible;-webkit-mask-image:none;mask-image:none}
 @media (max-aspect-ratio:1/1){.scene.long{right:0;width:100%;background:rgb(var(--sheet))}}
 

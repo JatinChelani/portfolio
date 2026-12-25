@@ -34,7 +34,7 @@ export const story = {
   card: { title: "Before the adventure, let's get to know each other",
     text: "I'm a product designer based in India. I design how business teams work with complex products.",
     now: 'Currently building an AI native conversational BI platform at Krixon. Previously at Pet No Fret and Eazeplace.' },
-  work: { title: 'Where my work has taken me', text: 'Each ribbon is a project. Pull one to open it.' },
+  work: { title: 'Where my work has taken me', text: 'Each ribbon is one project.' },
   about: { title: 'Now, the personal side', text: 'Coffee, lifting, running and a few games. The rest is in my diary.' },
   contact: { title: "Let's have a little coffee chat" },
   end: { title: "That's the baggage I carry with me", text: "If you'd like to go on a project, or a trip, you can always reach out to me." },
