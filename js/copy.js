@@ -4,7 +4,7 @@ const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [..
 const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const newTab = (a, says) => { a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', `${says}, opens in a new tab`); };
 
-for (const k in story) for (const [part, text] of Object.entries(story[k])) $(`.s-${k} [data-t=${part}]`).textContent = text;
+for (const k in story) for (const e of $$(`.s-${k} [data-t]`)) { const text = story[k][e.dataset.t] || ''; e.textContent = text; e.closest('p,a,h1,h2').hidden = !text; } // an empty value leaves its line out
 
 $('.vcard .who').textContent = person.name; $('.vcard .does').textContent = person.role; $('.vcard .from').textContent = person.based;
 $('.open-to').append(...person.openTo.map(t => el('li', t)));

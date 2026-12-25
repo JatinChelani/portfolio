@@ -1,58 +1,31 @@
-// Everything you are likely to edit lives here.
-// Leave a value empty ('') and the site leaves that item out.
+// Reads content/content.json, where all the words, links and card pictures are edited.
+const file = new URL('../content/content.json', import.meta.url);
+async function read() {
+  try { const r = await fetch(file); if (!r.ok) throw new Error(`content.json could not be loaded (${r.status})`); return JSON.parse(await r.text()); }
+  catch (e) { // a missing comma would otherwise leave the loading screen up for good
+    const load = document.querySelector('#load'), mine = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (load) { load.textContent = mine ? `There is a mistake in content.json: ${e.message}` : 'The bag did not open this time. The work is here:'; document.querySelector('.plain').hidden = false; document.querySelector('.line').hidden = true; }
+    throw e;
+  }
+}
+export const { person, frontPage, work, about, contact, end } = await read();
+export const projects = work.projects, diary = about.diary;
+// the words beside the scene, by section
+export const story = { card: frontPage, work, about, contact, end };
 
-export const person = {
-  name: 'Jatin Chelani',
-  role: 'Product Designer',
-  based: 'Based in India',
-  openTo: ['Open to Product Design roles', 'Freelance', 'Collaborations'],
-  email: '',      // e.g. 'you@example.com'
-  linkedin: 'https://www.linkedin.com/in/jatin-design/',
-  resume: 'https://drive.google.com/file/d/1yN523V5-toIk3Xglz1hgXJz9W5EWfp3w/view',
+// The card in the last section. sendTo is the web app address from the Google Sheet (steps in form/README.md).
+// While it is empty the card stays off the public site.
+export const form = {
+  sendTo: 'https://script.google.com/macros/s/AKfycbxhHCnpQGtpk4LGq0FgHaEkJDlzebZ9LdRytlMDTmpXX1gLJ7R3PB5GPQXY0kxE0yhy/exec',
+  name: 'Tell me what you are working on',
+  fields: [ // label above the box, made-up example inside it
+    { key: 'name', label: 'Your name', example: 'Aarav Mehta', autocomplete: 'name', missing: 'Add your name.' },
+    { key: 'contact', label: 'Contact information', example: 'aarav@example.com', missing: 'Add an email or phone number, so I can reply.', invalid: 'Check this. It should be an email or a phone number.' },
+    { key: 'problem', label: 'The problem you are trying to solve', example: 'People drop off halfway through sign-up.', long: true, missing: 'Add a line about the problem.' },
+  ],
+  send: 'Send', sending: 'Sending...',
+  thanks: 'Got it, {name}', next: "I'll read this and get back to you.",
+  failed: "That didn't send. Try again, or message me on LinkedIn.",
 };
 
-// Order matches the ribbons on the bag, left to right, and the numbering on the old portfolio.
-// points: the first is the main one, the second is smaller. url: a page in this folder or a full link.
-export const projects = [
-  { name: 'Krixon', status: 'In progress', head: 'Designing how business leaders question their own data',
-    points: ['Ask natural-language questions, get structured answers'],
-    body: 'Krixon, formerly Infigro, is a conversational business intelligence platform. A business user asks a question in plain language and gets back a structured report they can revisit, share and act on.\n\nI design how those reports work: how the answers are ranked, how someone drills into one, and how they ask a follow-up without losing the original report.',
-    tags: ['Product Design', 'Conversational BI'], url: '', nda: 'Conversational BI for B2B teams', soon: '' },
-  { name: 'Pet No Fret Website', status: 'Shipped', head: 'Earning attention in a skeptical category',
-    points: ['1.5k+ weekly visitors, bounce rate 10 pts below market average', '600+ unique visitors/week · ~3 min avg. session vs ~1 min typical'],
-    body: '', tags: ['UX/UI Design', 'Website Design', 'UX Research'], url: 'work/pet-no-fret-website.html', soon: '' },
-  { name: 'Pet No Fret App', status: 'Handed off', head: 'Cutting vendor onboarding time by ~50%',
-    points: ['~10 min → under 5 min, without removing a single compliance field', '3 blocking gates collapsed into 1 · based on flow/field count'],
-    body: '', tags: ['Product Design', 'Mobile App', 'Onboarding'], url: 'work/pet-no-fret-app.html', soon: '' },
-  { name: 'Eazeplace', status: 'Shipped', head: 'A trust-first hiring platform that produced 120+ job offers',
-    points: ['1,000+ signups · 62% resume-completion rate', '4.2★ average user feedback'],
-    body: '', tags: ['UX/UI Design', 'Website Design', 'UX Research'], url: '', soon: '' },
-];
-
-// The words beside the scene. The site tells one story: we are going on an adventure, so let's get to know each other first.
-export const story = {
-  card: { title: "Before the adventure, let's get to know each other",
-    text: "I'm a product designer based in India. I design how business teams work with complex products.",
-    now: 'Currently building an AI native conversational BI platform at Krixon. Previously at Pet No Fret and Eazeplace.' },
-  work: { title: 'Where my work has taken me', text: 'Each ribbon is one project.' },
-  about: { title: 'Now, the personal side', text: 'Coffee, lifting, running and a few games. The rest is in my diary.' },
-  contact: { title: "Let's have a little coffee chat" },
-  end: { title: "That's the baggage I carry with me", text: "If you'd like to go on a project, or a trip, you can always reach out to me." },
-};
-
-// The diary. Left page: four photos. Right page: blanks filled in by hand, then experience.
-export const diary = {
-  photos: [ // file in assets/, handwritten caption
-    ['me-gym', 'lifting'], ['me-hills', 'up in the hills'], ['me-scarf', 'scarf weather'], ['me-night', 'a night out'],
-  ],
-  title: 'A bit about me',
-  blanks: [ // printed words, handwritten answer, doodle
-    ['I love', 'coffee', 'cup'], ['I love', 'lifting', 'weights'], ['I like', 'running', 'shoe'], ['I like', 'playing games', 'pad'], ['I studied at', 'IIT Roorkee', 'cap'],
-  ],
-  jobsTitle: 'Experience so far',
-  jobs: [
-    { at: 'Krixon', role: 'Product design', when: 'Current' },
-    { at: 'Pet No Fret', role: 'UI/UX Intern', when: 'Jul 25 - Feb 26' },
-    { at: 'Eazeplace', role: 'Product Designer', when: 'Oct 24 - Mar 25' },
-  ],
-};
+export const formOn = !!form.sendTo || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // with no address yet, the card only shows on this computer

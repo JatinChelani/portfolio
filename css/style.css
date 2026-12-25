@@ -6,7 +6,7 @@ body.loading{overflow:hidden;height:100svh}
 /* words sit straight on the scene, in the space each shot leaves open */
 .scene{--on:var(--ink);--soft:#33322a;--head:#a83c0c;--wash:240,231,219;position:fixed;z-index:3;left:var(--pad);top:calc(var(--bar) + clamp(24px,5vh,48px));width:clamp(320px,29vw,440px);color:var(--on);opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .3s,transform .5s var(--ease),visibility 0s .3s;pointer-events:none}
 .scene.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
-.scene :is(a,button,.scroll,.vcard,li,p,h1,h2){pointer-events:auto}
+.scene :is(a,button,.scroll,.vcard,.fcard,li,p,h1,h2){pointer-events:auto}
 /* the light behind them falls in from the window side, so there is no patch or edge to notice */
 .scene::before{content:'';position:absolute;z-index:-1;inset:-60vh -13vw -110px calc(-1*var(--pad));background:linear-gradient(90deg,rgba(var(--wash),.82),rgba(var(--wash),.66) 55%,rgba(var(--wash),0));-webkit-mask-image:linear-gradient(#000 calc(100% - 130px),transparent);mask-image:linear-gradient(#000 calc(100% - 130px),transparent);pointer-events:none}
 .scene:focus,.scene .work-open:focus{outline:none;box-shadow:none!important}
@@ -108,6 +108,26 @@ body.book-open .s-about .lead{display:none}
 .foot-line a:hover{text-decoration-thickness:2px}
 .foot-line .from{margin-left:auto;color:var(--soft)}
 
+/* 5. the card to fill in, on the same paper as the business card */
+.fcard{position:relative;margin-top:clamp(14px,2.4vh,24px);padding:18px 30px 18px 20px;display:grid;gap:12px;border-radius:5px;color:var(--ink);background:repeating-linear-gradient(92deg,rgba(120,95,60,.035) 0 1px,transparent 1px 3px),linear-gradient(160deg,#fffdf7,#f3eadb);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #d9ccb6,1px 2px 0 #d8cab2,2px 4px 5px rgba(25,15,5,.3),14px 26px 36px -12px rgba(25,15,5,.5)}
+.fcard::after{content:"";position:absolute;right:0;top:0;bottom:0;width:10px;background:var(--accent);border-radius:0 5px 5px 0}
+.field{display:grid;gap:5px}
+.field label{font-size:.875rem;font-weight:600;line-height:1.3}
+.field :is(input,textarea){width:100%;min-height:44px;padding:9px 12px;border:1px solid #8d8472;border-radius:8px;background:#fff;color:var(--ink);font:400 1rem/1.45 var(--sans);transition:border-color .2s}
+.field textarea{display:block;resize:none;height:calc(2.9em + 20px)}
+.field ::placeholder{color:#6b6b60;opacity:1}
+.field :is(input,textarea):hover{border-color:var(--ink)}
+.field :is(input,textarea):focus{outline:2px solid var(--ink);outline-offset:1px;border-color:var(--ink);box-shadow:none!important;border-radius:8px}
+.field [aria-invalid=true]{border-color:#b3261e;box-shadow:inset 0 0 0 1px #b3261e}
+.wrong{font-size:.875rem;line-height:1.35;color:#a01f18}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.send-row{display:flex;align-items:center;gap:14px;margin-top:2px}
+.send-row .btn{min-width:104px;flex:none}.send-row .btn[aria-disabled]{opacity:.6;cursor:default}
+.status-line{font-size:.875rem;line-height:1.35;color:#a01f18}
+.thanks{gap:6px;padding-block:26px}.thanks:focus{outline:none;box-shadow:inset 0 1px 0 #fff,1px 2px 0 #d8cab2,2px 4px 5px rgba(25,15,5,.3)!important}
+.has-form .lead{margin-top:10px}.s-end.has-form .row{margin-top:18px}
+@media (max-aspect-ratio:1/1) and (max-width:600px){.has-form h2{font-size:1.9rem}.has-form .lead{font-size:1rem;margin-top:6px}.fcard{gap:9px;padding:14px 26px 14px 16px;margin-top:12px}.s-end.has-form .row{margin-top:12px;gap:8px}.has-form .row .btn{padding-inline:12px;font-size:.875rem}}
+
 /* loading */
 .loader{position:fixed;inset:0;z-index:9;display:grid;place-items:center;align-content:center;gap:20px;padding:24px;text-align:center;background:var(--bg);transition:opacity .5s,visibility 0s .5s;font-variant-numeric:tabular-nums}
 body:not(.loading) .loader{opacity:0;visibility:hidden}
@@ -160,6 +180,7 @@ body:not(.loading) .loader{opacity:0;visibility:hidden}
   .acts,.foot{margin-top:10px}.work-open:not([hidden]){max-height:calc(100svh - var(--bar) - 32px)}
   .vcard{margin-top:16px}
 }
+@media (max-height:680px) and (min-aspect-ratio:1/1){.has-form .lead{margin-top:4px}.fcard{gap:7px;padding:12px 28px 12px 18px;margin-top:10px}.s-end.has-form .row{margin-top:12px}}
 /* a phone on its side */
 @media (max-height:480px) and (min-aspect-ratio:1/1){
   :root{--bar:56px}

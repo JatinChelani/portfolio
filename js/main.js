@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { person, projects, diary } from './content.js';
-import { cardBack, diaryPage, photoPage, addSheen } from './print.js';
+import { person, frontPage, projects, diary, formOn } from './content.js';
+import { cardBack, cardFace, cardPicture, diaryPage, photoPage, addSheen } from './print.js';
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -23,7 +23,7 @@ const frameAt = u => { for (const [a, b, f, g] of SEG) if (u <= b) return lerp(f
 const stillAt = u => { const far = s => Math.max(s.a - u, u - s.b, 0); return Object.values(STOP).reduce((a, s) => far(s) < far(a) ? s : a).at; };
 const sceneAt = u => Object.keys(STOP).find(k => u >= STOP[k].a && u < STOP[k].b) || '';
 // portrait framing: [frame, width kept, shift x, shift y]
-const TALL = [[1, .56, 0, -.15], [120, .56, 0, -.15], [222, .64, 0, -.24], [300, .62, 0, -.27], [345, .84, 0, -.31], [430, .62, 0, -.27], [488, .6, 0, -.2], [576, .66, .12, -.12]];
+const TALL = [[1, .56, 0, -.15], [120, .56, 0, -.15], [222, .64, 0, -.24], [300, .62, 0, -.27], [345, .84, 0, -.31], [430, .62, 0, -.27], [488, .6, 0, -.2], [576, ...(formOn && innerWidth <= 600 ? [.8, .23, -.5] : [.66, .12, -.12])]]; // on a phone the bag stands above the card to fill in
 
 /* ---------- renderer ---------- */
 const canvas = $('#stage');
@@ -63,11 +63,12 @@ async function tex(name) {
 }
 const groupOf = n => [['Bag_', 'bag'], ['Patch_', 'detail'], ['Badge_', 'detail'], ['Keychain_', 'shoe'], ['Ribbon_', 'ribbon'], ['ID_', 'card'], ['NB_', 'notebook'], ['Coffee', 'cup'], ['Coaster', 'cup'], ['Cutting_Mat_Print', 'mat'], ['Cutting_Mat', 'props'], ['Desk_Top', 'desk'], ['Desk', 'props'], ['Whiteboard_Face', 'board'], ['Whiteboard', 'props'], ['Backdrop', 'backdrop']].find(([p]) => n.startsWith(p))?.[1];
 
-let data, obj = {}, ready = false;
+let data, obj = {}, ready = false, cardArt = {};
 const pct = {}; const showLoad = () => { const v = Object.values(pct), p = v.reduce((a, b) => a + b, 0) / Math.max(4, v.length); $('#load').textContent = `Packing the bag ${Math.round(100 * p)}%`; $('.line').style.setProperty('--p', p); };
 
 async function load() {
   const early = { backdrop: tex('backdrop'), card: tex('card') }; // the first shot needs these, so fetch them alongside the model
+  const { front, back } = frontPage.idCard, art = Promise.all([cardPicture(front), texLoader.loadAsync('shared/4/cardlight.webp')]); cardArt.back = cardPicture(back);
   const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
   const gl = new GLTFLoader().setDRACOLoader(draco);
   const track = (k, p) => p.then(r => { pct[k] = 1; showLoad(); return r; });
@@ -80,7 +81,7 @@ async function load() {
   gltf.scene.traverse(o => { obj[o.name] = o; if (o.isMesh) { const g = groupOf(o.name); (byGroup[g] ||= []).push(o); o.visible = false; } });
   scene.add(gltf.scene);
   const put = async g => { if (g === 'notebook') { dots = await texLoader.loadAsync('shared/4/paper.webp'); dots.flipY = false; dots.colorSpace = THREE.SRGBColorSpace; dots.anisotropy = 4; } const t = await (early[g] || tex(g)); renderer.initTexture(t); applyGroup(g, t); wake(); };
-  await Promise.all([track('a', put('backdrop')), track('b', put('card'))]);
+  await Promise.all([track('a', put('backdrop')), track('b', put('card')), track('c', art.then(([img, light]) => { light.colorSpace = THREE.SRGBColorSpace; cardArt.front = img; cardArt.light = light; }))]);
   buildInteractives(); ready = true; resize(true); restore();
   await document.fonts.ready;
   document.body.classList.remove('loading'); startIntro(); fit();
@@ -145,13 +146,17 @@ function buildInteractives() {
   for (let i = 0; i < N.count; i++) n.add(new THREE.Vector3().fromBufferAttribute(N, i)); n.normalize();
   const CP = obj.ID_Card.geometry.attributes.position, v = new THREE.Vector3(); let back = 1e9;
   for (let i = 0; i < CP.count; i++) back = Math.min(back, v.fromBufferAttribute(CP, i).dot(n));
-  const up = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize(), right = n.clone().cross(up).normalize(); // right as seen from behind
-  const uv = []; let a = [1e9, -1e9, 1e9, -1e9];
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); v.addScaledVector(n, back - .003 - v.dot(n)); P.setXYZ(i, v.x, v.y, v.z); const x = v.dot(right), y = v.dot(up); uv.push(x, y); a = [Math.min(a[0], x), Math.max(a[1], x), Math.min(a[2], y), Math.max(a[3], y)]; }
-  for (let i = 0; i < uv.length; i += 2) { uv[i] = (uv[i] - a[0]) / (a[1] - a[0]); uv[i + 1] = (uv[i + 1] - a[2]) / (a[3] - a[2]); }
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  // the print's place in the baked texture is upright and square to the card, so stretched to 0..1 it lays a picture edge to edge
+  const T = src.geometry.attributes.uv, box = new THREE.Box2().setFromPoints([...Array(T.count).keys()].map(i => new THREE.Vector2().fromBufferAttribute(T, i))), room = box.getSize(new THREE.Vector2()), shape = .8 / 1.075; // the print's width over its height
+  const lay = (geo, turn) => { const uv = []; for (let i = 0; i < T.count; i++) { const x = (T.getX(i) - box.min.x) / room.x; uv.push(turn ? 1 - x : x, (T.getY(i) - box.min.y) / room.y); } geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); };
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); v.addScaledVector(n, back - .003 - v.dot(n)); P.setXYZ(i, v.x, v.y, v.z); }
+  lay(g, false); // seen from behind, left and right change places
+  if (cardArt.front) { const f = src.geometry.clone(); lay(f, true); src.geometry = f; src.material = cardFace(cardArt.front, shape, cardArt.light); }
   const insert = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })); insert.visible = false; obj.ID_Card.add(insert);
-  cardBack(person, (a[1] - a[0]) / (a[3] - a[2])).then(t => { t.anisotropy = 8; insert.material.map = t; insert.material.needsUpdate = true; insert.visible = true; wake(); });
+  cardArt.back.then(async img => { // without a picture, the back is drawn from the name and links
+    if (img) insert.material = cardFace(img, shape); else { insert.material.map = await cardBack(person, shape); insert.material.needsUpdate = true; }
+    insert.visible = true; wake();
+  });
   // the right-hand page is flat, so its layout comes straight from its position
   const pg = obj.NB_Page_About, pa = pg.geometry.attributes.position, pu = []; pg.geometry.computeBoundingBox(); const pb = pg.geometry.boundingBox;
   for (let i = 0; i < pa.count; i++) pu.push((pa.getX(i) - pb.min.x) / (pb.max.x - pb.min.x), (pb.max.y - pa.getY(i)) / (pb.max.y - pb.min.y));

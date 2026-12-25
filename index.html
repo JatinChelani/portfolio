@@ -23,6 +23,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="preload" href="shared/4/backpack.glb" as="fetch" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="preload" href="content/content.json" as="fetch" crossorigin>
 <link rel="modulepreload" href="js/content.js">
 <link rel="modulepreload" href="js/copy.js">
 <link rel="modulepreload" href="js/print.js">
@@ -48,14 +49,14 @@
 
 <main>
   <section class="scene s-card" data-scene="card" aria-label="Introduction">
-    <p class="pill avail"><i></i>Available for projects</p>
+    <p class="pill avail"><i></i><span data-t="availability"></span></p>
     <h1 data-t="title"></h1>
     <p class="lead" data-t="text"></p>
     <p class="now" data-t="now"></p>
     <div class="row">
-      <a class="btn btn-ink" href="#work" data-go="work">View projects</a>
+      <a class="btn btn-ink" href="#work" data-go="work" data-t="button"></a>
     </div>
-    <p class="cue" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5"/></svg>Scroll to unpack the bag</p>
+    <p class="cue" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5"/></svg><span data-t="scrollHint"></span></p>
   </section>
 
   <section class="scene s-work" data-scene="work" aria-label="Projects">
@@ -117,7 +118,8 @@
 </div>
 <noscript><style>.line,#load{display:none}.plain[hidden]{display:grid!important}</style></noscript>
 <script type="module" src="js/copy.js"></script>
+<script type="module" src="js/form.js"></script>
 <script type="module" src="js/main.js"></script>
-<script src="switcher.js" data-v="v25"></script>
+<script src="switcher.js" data-v="v27"></script>
 </body>
 </html>

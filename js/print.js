@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Everything printed on the 3D objects that the site draws itself, so it always matches content.js.
+// Everything printed on the 3D objects that the site draws itself, so it always matches content.json.
 const ACC = '#c24a10', INK = '#1b1a12', SOFT = '#4b4a42';
 const fonts = () => Promise.all(['400 60px "Instrument Serif"', 'italic 400 60px "Instrument Serif"', '400 40px Inter', '600 40px Inter', '500 60px "Clash Display"', '400 40px "Nanum Brush Script"'].map(f => document.fonts.load(f))).catch(() => {});
 const sheet = (W, H) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }); return [c, c.getContext('2d')]; };
@@ -55,6 +55,26 @@ export async function photoPage(d) {
   shade(); const t = texture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; return t;
 }
 
+// The ID card's two pictures, named in content.json. They are ordinary artwork, so the shader gives them the scene's light:
+// the same tone curve and shading Blender baked into the original print (cardlight.webp), measured by comparing the two.
+export const cardPicture = file => file ? image(`content/${file}`).catch(() => { console.warn(`ID card: content/${file} could not be loaded, showing the built-in print instead`); return null; }) : Promise.resolve(null);
+export function cardFace(img, aspect, light) {
+  // fills the card from the centre and trims whatever does not fit, so a picture of another shape is never stretched
+  const w = Math.min(img.width, img.height * aspect), h = w / aspect, H = Math.round(Math.min(h, 2048)), [c, x] = sheet(Math.round(H * aspect), H);
+  x.fillStyle = '#f4f2ed'; x.fillRect(0, 0, c.width, H); x.imageSmoothingQuality = 'high'; x.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, c.width, H);
+  const map = texture(c); map.flipY = true;
+  const m = new THREE.MeshBasicMaterial({ map, side: light ? THREE.FrontSide : THREE.DoubleSide, toneMapped: false });
+  m.onBeforeCompile = s => {
+    if (light) s.uniforms.cardLight = { value: light };
+    s.fragmentShader = (light ? 'uniform sampler2D cardLight;\n' : '') + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 art = max(diffuseColor.rgb, vec3(1e-5));
+      #define TONE(g, q, mix) max(dot(pow(art, vec3(g)) * (1. + q) / (pow(art, vec3(g)) + q), mix), 0.)
+      diffuseColor.rgb = vec3(TONE(1.2, .53777, vec3(.7623, .1688, .0689)), TONE(1.1, 1.19444, vec3(-.1239, 1.1292, -.0054)), TONE(1.25, 1.19444, vec3(-.0147, -.0418, 1.0564))) * ${light ? 'texture2D(cardLight, vMapUv).rgb' : 'vec3(.626, .5948, .5211)'};`);
+  };
+  m.customProgramCacheKey = () => `card-${light ? 'front' : 'back'}`;
+  return m;
+}
+// The back drawn from the name and links, for when no picture is given.
 export async function cardBack(person, aspect) {
   await fonts(); const H = 1400, W = Math.round(H * aspect), [c, x] = sheet(W, H);
   x.fillStyle = '#cbc4b5'; x.fillRect(0, 0, W, H);
