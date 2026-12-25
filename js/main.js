@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { person, frontPage, projects, diary, formOn } from './content.js';
-import { cardBack, cardFace, cardPicture, diaryPage, photoPage, addSheen } from './print.js';
+import { cardBack, cardFace, cardPicture, diaryPage, photoPage, ribbons, addSheen } from './print.js';
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -80,7 +80,7 @@ async function load() {
   data = d; HINGE = d.hinge[0];
   gltf.scene.traverse(o => { obj[o.name] = o; if (o.isMesh) { const g = groupOf(o.name); (byGroup[g] ||= []).push(o); o.visible = false; } });
   scene.add(gltf.scene);
-  const put = async g => { if (g === 'notebook') { dots = await texLoader.loadAsync('shared/4/paper.webp'); dots.flipY = false; dots.colorSpace = THREE.SRGBColorSpace; dots.anisotropy = 4; } const t = await (early[g] || tex(g)); renderer.initTexture(t); applyGroup(g, t); wake(); };
+  const put = async g => { if (g === 'notebook') { dots = await texLoader.loadAsync('shared/4/paper.webp'); dots.flipY = false; dots.colorSpace = THREE.SRGBColorSpace; dots.anisotropy = 4; } let t = await (early[g] || tex(g === 'ribbon' ? 'ribbon-plain' : g)); if (g === 'ribbon') { const plain = t; t = await ribbons(plain.image, projects); t.anisotropy = plain.anisotropy; } renderer.initTexture(t); applyGroup(g, t); wake(); };
   await Promise.all([track('a', put('backdrop')), track('b', put('card')), track('c', art.then(([img, light]) => { light.colorSpace = THREE.SRGBColorSpace; cardArt.front = img; cardArt.light = light; }))]);
   buildInteractives(); ready = true; resize(true); restore();
   await document.fonts.ready;

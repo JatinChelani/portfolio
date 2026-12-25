@@ -28,6 +28,7 @@
     "projects": [
       {
         "name": "Krixon",
+        "ribbon": { "text": "KRIXON", "small": "", "logo": "logos/krixon.png", "patch": "#f7f0e4", "border": "#3b2314" },
         "status": "In progress",
         "head": "Designing how business leaders question their own data",
         "points": ["Ask natural-language questions, get structured answers"],
@@ -39,6 +40,7 @@
       },
       {
         "name": "Pet No Fret Website",
+        "ribbon": { "text": "PET NO FRET", "small": "WEBSITE", "logo": "logos/pet-no-fret.png", "patch": "#fffdf6", "border": "#2a2620" },
         "status": "Shipped",
         "head": "Earning attention in a skeptical category",
         "points": ["1.5k+ weekly visitors, bounce rate 10 pts below market average", "600+ unique visitors/week · ~3 min avg. session vs ~1 min typical"],
@@ -49,6 +51,7 @@
       },
       {
         "name": "Pet No Fret App",
+        "ribbon": { "text": "PET NO FRET", "small": "APP", "logo": "logos/pet-no-fret.png", "patch": "#fffdf6", "border": "#2a2620" },
         "status": "Handed off",
         "head": "Cutting vendor onboarding time by ~50%",
         "points": ["~10 min → under 5 min, without removing a single compliance field", "3 blocking gates collapsed into 1 · based on flow/field count"],
@@ -59,6 +62,7 @@
       },
       {
         "name": "Eazeplace",
+        "ribbon": { "text": "EAZEPLACE", "small": "", "logo": "logos/eazeplace.png", "patch": "#2b2a26", "border": "#e66022" },
         "status": "Shipped",
         "head": "A trust-first hiring platform that produced 120+ job offers",
         "points": ["1,000+ signups · 62% resume-completion rate", "4.2★ average user feedback"],
@@ -74,14 +78,19 @@
     "title": "Now, the personal side",
     "text": "Coffee, lifting, running and a few games. The rest is in my diary.",
     "diary": {
-      "photos": [["me-gym", "lifting"], ["me-hills", "up in the hills"], ["me-scarf", "scarf weather"], ["me-night", "a night out"]],
+      "photos": [
+        ["diary/gym.webp", "lifting"],
+        ["diary/hills.webp", "up in the hills"],
+        ["diary/scarf.webp", "scarf weather"],
+        ["diary/night.webp", "a night out"]
+      ],
       "title": "A bit about me",
       "blanks": [
-        ["I love", "coffee", "cup"],
-        ["I love", "lifting", "weights"],
-        ["I like", "running", "shoe"],
-        ["I like", "playing games", "pad"],
-        ["I studied at", "IIT Roorkee", "cap"]
+        ["I love", "coffee", "icons/coffee.svg"],
+        ["I love", "lifting", "icons/weights.svg"],
+        ["I like", "running", "icons/shoe.svg"],
+        ["I like", "playing games", "icons/gamepad.svg"],
+        ["I studied at", "IIT Roorkee", "icons/graduation-cap.svg"]
       ],
       "jobsTitle": "Experience so far",
       "jobs": [
@@ -93,7 +102,8 @@
   },
 
   "contact": {
-    "title": "Let's have a little coffee chat"
+    "title": "Let's have a little coffee chat",
+    "card": "visiting-card.png"
   },
 
   "end": {
