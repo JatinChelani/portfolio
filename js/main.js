@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { person, frontPage, projects, diary, formOn } from './content.js';
+import { person, frontPage, projects, diary, formOn, music, playground as pads } from './content.js';
 import { cardBack, cardFace, cardPicture, diaryPage, photoPage, ribbons, addSheen } from './print.js';
+import { musicPlayer } from './music.js';
+import { playground } from './playground.js';
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -55,38 +57,39 @@ let awake = 0; const wake = (s = .6) => { awake = Math.max(awake, performance.no
 /* ---------- assets ---------- */
 const small = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) < 1100 || matchMedia('(pointer:coarse)').matches || renderer.capabilities.maxTextureSize < 4096;
 const texLoader = new THREE.TextureLoader();
-const mats = {}, byGroup = {};
+const mats = {}, byGroup = {}; let padX = 0;
 async function tex(name) {
-  const t = await texLoader.loadAsync(`shared/4/${name}${small ? '-s' : ''}.webp`);
+  const t = await texLoader.loadAsync(`shared/5/${name}${small ? '-s' : ''}.webp`);
   t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return t;
 }
-const groupOf = n => [['Bag_', 'bag'], ['Patch_', 'detail'], ['Badge_', 'detail'], ['Keychain_', 'shoe'], ['Ribbon_', 'ribbon'], ['ID_', 'card'], ['NB_', 'notebook'], ['Coffee', 'cup'], ['Coaster', 'cup'], ['Cutting_Mat_Print', 'mat'], ['Cutting_Mat', 'props'], ['Desk_Top', 'desk'], ['Desk', 'props'], ['Whiteboard_Face', 'board'], ['Whiteboard', 'props'], ['Backdrop', 'backdrop']].find(([p]) => n.startsWith(p))?.[1];
+const groupOf = n => [['Kit_', 'kit'], ['Lid_', 'lid'], ['Bag_', 'bag'], ['Patch_', 'detail'], ['Badge_', 'detail'], ['Keychain_', 'shoe'], ['Ribbon_', 'ribbon'], ['ID_', 'card'], ['NB_', 'notebook'], ['Coffee', 'cup'], ['Coaster', 'cup'], ['Cutting_Mat_Print', 'mat'], ['Cutting_Mat', 'props'], ['Desk_Top', 'desk'], ['Desk', 'props'], ['Whiteboard_Face', 'board'], ['Whiteboard', 'props'], ['Backdrop', 'backdrop']].find(([p]) => n.startsWith(p))?.[1];
 
 let data, obj = {}, ready = false, cardArt = {};
 const pct = {}; const showLoad = () => { const v = Object.values(pct), p = v.reduce((a, b) => a + b, 0) / Math.max(4, v.length); $('#load').textContent = `Packing the bag ${Math.round(100 * p)}%`; $('.line').style.setProperty('--p', p); };
 
 async function load() {
   const early = { backdrop: tex('backdrop'), card: tex('card') }; // the first shot needs these, so fetch them alongside the model
-  const { front, back } = frontPage.idCard, art = Promise.all([cardPicture(front), texLoader.loadAsync('shared/4/cardlight.webp')]); cardArt.back = cardPicture(back);
+  const { front, back } = frontPage.idCard, art = Promise.all([cardPicture(front), texLoader.loadAsync('shared/5/cardlight.webp')]); cardArt.back = cardPicture(back);
   const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
   const gl = new GLTFLoader().setDRACOLoader(draco);
   const track = (k, p) => p.then(r => { pct[k] = 1; showLoad(); return r; });
   pct.glb = 0;
   const [gltf, d] = await Promise.all([
-    track('glb', gl.loadAsync('shared/4/backpack.glb', e => { if (e.total) { pct.glb = e.loaded / e.total * .9; showLoad(); } })),
-    track('json', fetch('shared/4/scene.json').then(r => r.json())),
+    track('glb', gl.loadAsync('shared/5/backpack.glb', e => { if (e.total) { pct.glb = e.loaded / e.total * .9; showLoad(); } })),
+    track('json', fetch('shared/5/scene.json').then(r => r.json())),
   ]);
   data = d; HINGE = d.hinge[0];
   gltf.scene.traverse(o => { obj[o.name] = o; if (o.isMesh) { const g = groupOf(o.name); (byGroup[g] ||= []).push(o); o.visible = false; } });
   scene.add(gltf.scene);
-  const put = async g => { if (g === 'notebook') { dots = await texLoader.loadAsync('shared/4/paper.webp'); dots.flipY = false; dots.colorSpace = THREE.SRGBColorSpace; dots.anisotropy = 4; } let t = await (early[g] || tex(g === 'ribbon' ? 'ribbon-plain' : g)); if (g === 'ribbon') { const plain = t; t = await ribbons(plain.image, projects); t.anisotropy = plain.anisotropy; } renderer.initTexture(t); applyGroup(g, t); wake(); };
+  const put = async g => { if (g === 'notebook') { dots = await texLoader.loadAsync('shared/5/paper.webp'); dots.flipY = false; dots.colorSpace = THREE.SRGBColorSpace; dots.anisotropy = 4; } let t = await (early[g] || tex(g === 'ribbon' ? 'ribbon-plain' : g)); if (g === 'ribbon') { const plain = t; t = await ribbons(plain.image, projects); t.anisotropy = plain.anisotropy; } renderer.initTexture(t); applyGroup(g, t); wake(); };
   await Promise.all([track('a', put('backdrop')), track('b', put('card')), track('c', art.then(([img, light]) => { light.colorSpace = THREE.SRGBColorSpace; cardArt.front = img; cardArt.light = light; }))]);
   buildInteractives(); ready = true; resize(true); restore();
   await document.fonts.ready;
   document.body.classList.remove('loading'); startIntro(); fit();
-  for (const g of ['bag', 'ribbon', 'mat', 'desk', 'board', 'notebook', 'props', 'cup', 'shoe', 'detail']) await put(g).catch(e => console.error('texture', g, e));
-  await Promise.all(['nbshadow', 'cupshadow'].map(shadow)); wake(2);
+  for (const g of ['bag', 'lid', 'ribbon', 'mat', 'desk', 'board', 'kit', 'notebook', 'props', 'cup', 'shoe', 'detail']) await put(g).catch(e => console.error('texture', g, e));
+  startPhone().catch(e => console.error('phone', e)); startTablet();
+  await Promise.all(['nbshadow', 'cupshadow', 'tabletshadow'].map(shadow)); wake(2);
 }
 
 function applyGroup(g, map) {
@@ -110,17 +113,17 @@ function leaf(o, map) {
   if (o.name === 'NB_Leaf_1') prints.name.then(t => { back.map = t; back.needsUpdate = true; wake(); });
   o.material = paper; const b = new THREE.Mesh(o.geometry, back); b.morphTargetInfluences = o.morphTargetInfluences; b.morphTargetDictionary = o.morphTargetDictionary; b.frustumCulled = false; o.add(b);
 }
-// Baked shadows on the mat, multiplied over it. Notebook: red channel closed, green channel open. Mug: red only.
+// Baked shadows on the mat, multiplied over it. Notebook: red channel closed, green channel open. Mug and tablet: one look only.
 const shades = {};
 async function shadow(name) {
-  const [t, r] = await Promise.all([texLoader.loadAsync(`shared/4/${name}.webp`), fetch(`shared/4/${name}.json`).then(r => r.json())]); t.colorSpace = THREE.NoColorSpace;
+  const [t, r] = await Promise.all([texLoader.loadAsync(`shared/5/${name}.webp`), fetch(`shared/5/${name}.json`).then(r => r.json())]); t.colorSpace = THREE.NoColorSpace;
   const [x0, x1, y0, y1] = r, m = shades[name] = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.ShaderMaterial({
     uniforms: { t: { value: t }, p: { value: 0 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'uniform sampler2D t;uniform float p;varying vec2 v;void main(){vec3 s=texture2D(t,v).rgb;vec2 e=smoothstep(0.,.1,v)*smoothstep(0.,.1,1.-v);gl_FragColor=vec4(vec3(mix(1.,mix(s.r,s.g,p),e.x*e.y)),1.);}',
   }));
-  m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, .003, -(y0 + y1) / 2); scene.add(m);
+  m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, .003, -(y0 + y1) / 2); m.userData.x = m.position.x; scene.add(m);
 }
 
 /* ---------- interactive parts ---------- */
@@ -140,7 +143,8 @@ function buildInteractives() {
   for (let i = 0; i < 4; i++) { const r = obj[`Ribbon_Project${i + 1}`]; hitBox(r, { type: 'ribbon', i }, .05); base[i] = { p: r.position.clone(), q: r.quaternion.clone() }; }
   const row = new THREE.Box3(); for (let i = 1; i < 5; i++) row.expandByObject(obj[`Ribbon_Project${i}`]); row.getCenter(tops); tops.y = row.max.y + .015;
   hitBox(obj.NB_Front, { type: 'book' }, .01); hitBox(obj.NB_Back, { type: 'book' }, .01); hitBox(obj.NB_Leaf_1, { type: 'book' }, .005);
-  hitBox(obj.Coffee_Cup, { type: 'mug' });
+  hitBox(obj.Kit_Phone, { type: 'phone' }, 0); hitBox(obj.Kit_Tablet, { type: 'tablet' }, .02);
+  hitBox(obj.Coffee_Cup, { type: 'mug' }); padX = obj.Kit_Tablet.position.x;
   // printed insert on the back of the holder, cut from the same outline as the front print
   const src = obj.ID_Card_Print, g = src.geometry.clone(), P = g.attributes.position, N = g.attributes.normal, n = new THREE.Vector3();
   for (let i = 0; i < N.count; i++) n.add(new THREE.Vector3().fromBufferAttribute(N, i)); n.normalize();
@@ -181,7 +185,7 @@ let going = ''; // section a click is scrolling to, so an opened project survive
 function goTo(name, where = STOP[name]?.at) { if (!ready) return document.body.classList.toggle('first', name === 'card'); /* restore() goes there once the scene is in */ going = name; scrollTo({ top: where * unit, behavior: calm ? 'instant' : 'smooth' }); }
 function setFlip(on) { flipped = on; const n = Math.round(flip.to / Math.PI); if ((Math.abs(n) % 2 === 1) !== on) flip.to = (n + 1) * Math.PI; if (calm) flip.x = flip.to; wake(); }
 // The address follows the visitor. Links and opened projects add a step for the Back button, scrolling does not.
-const mark = (hash, step) => { if (location.hash !== hash) history[step ? 'pushState' : 'replaceState'](null, '', hash); };
+const mark = (hash, step) => { if (hash === '#end' && padWanted) return; if (location.hash !== hash) history[step ? 'pushState' : 'replaceState'](null, '', hash); };
 let stepped = false; // the open project has its own step, with the list one step behind it
 function choose(i, focus, leaving) {
   const was = chosen, list = $('.work-list'), open = $('.work-open'); if (i < 0 && !focus && open.contains(document.activeElement)) focus = was + 1;
@@ -249,12 +253,51 @@ function release(e, cancelled) {
   if (type === 'card') here === 'end' ? goTo('card') : setFlip(!flipped);
   if (type === 'book') inDiary ? setBook(!bookOpen) : goTo('about');
   if (type === 'mug') goTo('contact');
+  if (type === 'phone') tunes?.toggle();
+  if (type === 'tablet') here === 'end' ? pad?.open() : goTo('end');
 }
 canvas.addEventListener('pointerup', e => release(e, false)); canvas.addEventListener('pointercancel', e => release(e, true));
 canvas.addEventListener('pointerleave', () => { if (!drag) { setHot(-1); bookHover = false; } });
 // One project is lit at a time: the one being pointed at, or else the one scrolling has reached.
 function setHot(i) { pointed = i; light(); }
 function light() { const i = pointed >= 0 ? pointed : chosen >= 0 ? -1 : passed; if (hot === i) return; hot = i; $$('#projects button').forEach((b, j) => b.classList.toggle('hot', j === i)); if (i >= 0 && !calm) rib[i].sway.v += 1.1; wake(); }
+
+/* ---------- the phone and the tablet ---------- */
+// Corners of the two screens in the Blender file: top left, top right, bottom right, bottom left. x, height, depth.
+const SCREEN = {
+  phone: { on: 'Kit_Phone', edge: .022, at: [[-.5404, 1.203, .9624], [-.0229, 1.203, 1.1011], [-.0908, .0663, 1.3546], [-.6083, .0663, 1.2159]] },
+  tablet: { on: 'Kit_Tablet', edge: .004, at: [[-4.3482, 1.4327, -3.2935], [-2.292, 1.4327, -3.6192], [-2.2356, .0886, -3.2635], [-4.2919, .0886, -2.9378]] },
+};
+// the measured points sit just inside the rounded corners; this gives the full rectangle, in the space of the object that carries it
+function corners({ on, edge, at }) {
+  const p = at.map(a => new THREE.Vector3(...a)), g = edge / (1 - 2 * edge), r = p[1].clone().sub(p[0]).multiplyScalar(g), d = p[3].clone().sub(p[0]).multiplyScalar(g), o = obj[on], x = o.position.x; if (on === 'Kit_Tablet') o.position.x = padX;
+  o.updateWorldMatrix(true, false); const back = o.matrixWorld.clone().invert(); o.position.x = x;
+  return [p[0].sub(r).sub(d), p[1].add(r).sub(d), p[2].add(r).add(d), p[3].sub(r).add(d)].map(v => v.applyMatrix4(back));
+}
+let tunes = null, pad = null, padAt = null, padWanted = location.hash === '#playground';
+async function startPhone() {
+  const tune = $('#tune'); tunes = await musicPlayer(music.file, on => { wake(.1); tune.classList.toggle('on', on); if (on) tune.classList.add('met'); tune.setAttribute('aria-label', on ? 'Pause the music' : 'Play music'); }); tune.onclick = () => tunes.toggle(); tune.hidden = false;
+  const c = corners(SCREEN.phone), g = new THREE.BufferGeometry(), n = c[3].clone().sub(c[0]).cross(c[1].clone().sub(c[0])).normalize().multiplyScalar(.0012); c.forEach(v => v.add(n));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(c.flatMap(v => v.toArray()), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2)); g.setIndex([0, 3, 2, 0, 2, 1]);
+  mats.player = new THREE.MeshBasicMaterial({ map: tunes.map, transparent: true, toneMapped: false }); obj.Kit_Phone.add(new THREE.Mesh(g, mats.player)); wake();
+}
+function startTablet() {
+  if (!pads.components?.length) return; padAt = corners(SCREEN.tablet);
+  const rest = $$('.bar, main, .skip'); let kept = 0;
+  pad = playground(pads, {
+    before: canvas,
+    onOpen() { kept = scrollY; rest.forEach(e => e.inert = true); document.body.classList.add('playing'); mark('#playground', !padWanted); padStep = !padWanted; padWanted = false; },
+    onClose() { rest.forEach(e => e.inert = false); document.body.classList.remove('playing'); if (location.hash === '#playground') { if (padStep) history.back(); else mark('#end'); } wake(1); },
+  });
+  addEventListener('scroll', () => { if (pad.isOpen && Math.abs(scrollY - kept) > 1) scrollTo(0, kept); });
+}
+let padStep = false; const pads4 = [];
+// keeps the playground on the glass of the 3D tablet, which moves a little with the mouse
+function placePad(f, here) {
+  if (!pad) return; const o = obj.Kit_Tablet, w = canvas.clientWidth, h = canvas.clientHeight, still = here === 'end' && f >= 556; if (!still && !pad.isOpen) return pad.place(pads4.length ? pads4 : [[0, 0], [1, 0], [1, 1], [0, 1]], false);
+  o.updateMatrixWorld(); padAt.forEach((p, i) => { v1.copy(p).applyMatrix4(o.matrixWorld).project(camera); pads4[i] = [(v1.x + 1) / 2 * w, (1 - v1.y) / 2 * h]; }); pad.place(pads4.map(p => [...p]), true);
+  if (padWanted) pad.open();
+}
 
 /* ---------- buttons and links (the words themselves are filled in by copy.js) ---------- */
 projects.forEach((p, i) => { const li = el('li'), b = el('button'); b.append(el('span', `0${i + 1}`, 'num'), el('b', p.name), el('span', p.status, 'status')); b.onclick = () => choose(i, true); b.onpointerenter = e => moved(e) && setHot(i); b.onfocus = () => setHot(i); b.onpointerleave = b.onblur = () => setHot(-1); li.append(b); $('#projects').append(li); });
@@ -272,7 +315,7 @@ $$('.nav a').forEach(a => a.addEventListener('click', () => menu(false)));
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.body.classList.contains('menu-open')) { menu(false); return $('.menu').focus(); } if (chosen >= 0) choose(-1, chosen + 1); else if (bookOpen) setBook(false); });
 // Puts the page where its address says: on arrival at once, on Back and Forward with the usual move.
 function restore(moving) {
-  const h = location.hash.slice(1), m = h.match(/^project-([1-4])$/), to = m ? 'work' : STOP[h] ? h : moving ? 'card' : '';
+  const h = location.hash.slice(1), m = h.match(/^project-([1-4])$/), to = m ? 'work' : h === 'playground' ? 'end' : STOP[h] ? h : moving ? 'card' : ''; if (moving && pad) h === 'playground' ? padWanted = !pad.isOpen : pad.close();
   if (!m && chosen >= 0) choose(-1, 0, false);
   if (to && !moving) scrollTo(0, STOP[to].at * unit); else if (to && at() !== to) goTo(to);
   if (m && chosen !== +m[1] - 1) { choose(+m[1] - 1); stepped = false; }
@@ -329,6 +372,8 @@ function update(dt) {
   if (shades.nbshadow) shades.nbshadow.material.uniforms.p.value = smoothstep(pg, .3, .8);
   // the mug stands between the camera and the bag until the notebook shot, as in the Blender file
   const mug = f >= 297 && !!mats.cup; obj.Coffee_Cup.visible = obj.Coaster.visible = mug; if (shades.cupshadow) shades.cupshadow.visible = mug;
+  // the tablet waits on the left, out of the way of the words, and moves in beside the bag while the camera pulls back at the end
+  const aside = lerp(-2.95, 0, smoothstep(f, 496, 556)); obj.Kit_Tablet.position.x = padX + aside; if (shades.tabletshadow) { shades.tabletshadow.position.x = shades.tabletshadow.userData.x + aside; shades.tabletshadow.visible = !!mats.kit; }
   for (const m of sheets) m.color.copy(paperTone).multiplyScalar(1 - .3 * Math.sin(Math.PI * clamp(pg * 1.15, 0, 1))); // pages dim as they stand up
   if (!pulling) camOpen.to = bookOpen ? 1 : 0; if (calm) camOpen.x = camOpen.to; camOpen.step(dt);
 
@@ -344,6 +389,7 @@ function update(dt) {
   sy += headroom / H * k / asp; // keep the subject centred in the space below the header
   const near = .25, l = near * (sx - .5 * k) / A.foc, r = near * (sx + .5 * k) / A.foc, h = near * .5 * k / asp / A.foc, c = near * sy / A.foc;
   camera.projectionMatrix.makePerspective(l, r, c + h, c - h, near, 140); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  placePad(f, here);
   if (here === 'work') { v1.copy(tops).project(camera); hint.style.translate = `${((v1.x + 1) / 2 * W).toFixed(1)}px ${Math.max((1 - v1.y) / 2 * H, headroom * 2 + 24).toFixed(1)}px`; } // the line above the ribbons moves with the bag
 }
 const hint = $('#hint'), tops = new THREE.Vector3();
@@ -365,5 +411,5 @@ function tick(t) {
 }
 for (const n of ['wheel', 'touchmove']) addEventListener(n, () => { going = ''; seek = 0; }, { passive: true });
 addEventListener('hashchange', () => ready && restore(true)); document.fonts.addEventListener?.('loadingdone', () => fit()); addEventListener('resize', () => resize()); addEventListener('scroll', () => wake(1), { passive: true });
-if (new URLSearchParams(location.search).has('debug')) document.head.append(el('style', '*{transition:none!important}')), window.bag = { step(s = 1) { for (let i = 0; i < s * 60; i++) update(1 / 60); renderer.render(scene, camera); }, get info() { return { u, scene: sceneAt(u), flipped, flip: flip.x, bookOpen, page: page.x, chosen, hot, passed, intro, stepped, going, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, screen(name) { const b = new THREE.Box3().setFromObject(obj[name]).getCenter(new THREE.Vector3()).project(camera); return [(b.x + 1) / 2 * W, (1 - b.y) / 2 * H]; }, obj };
+if (new URLSearchParams(location.search).has('debug')) document.head.append(el('style', '*{transition:none!important}')), window.bag = { step(s = 1) { for (let i = 0; i < s * 60; i++) update(1 / 60); renderer.render(scene, camera); }, get info() { return { u, scene: sceneAt(u), flipped, flip: flip.x, bookOpen, page: page.x, chosen, hot, passed, intro, stepped, going, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, screen(name) { const b = new THREE.Box3().setFromObject(obj[name]).getCenter(new THREE.Vector3()).project(camera); return [(b.x + 1) / 2 * W, (1 - b.y) / 2 * H]; }, obj, get pad() { return pad; }, get tunes() { return tunes; } };
 showLoad(); load().catch(e => { console.error(e); plain('The 3D scene could not load. Refresh to try again, or go straight to the work:'); });

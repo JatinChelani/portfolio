@@ -8,7 +8,7 @@ async function read() {
     throw e;
   }
 }
-export const { person, frontPage, work, about, contact, end } = await read();
+export const { person, frontPage, work, about, contact, end, music = {}, playground = {} } = await read();
 export const projects = work.projects, diary = about.diary;
 // the words beside the scene, by section
 export const story = { card: frontPage, work, about, contact, end };

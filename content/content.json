@@ -109,5 +109,29 @@
   "end": {
     "title": "That's the baggage I carry with me",
     "text": "If you'd like to go on a project, or a trip, you can always reach out to me."
+  },
+
+  "music": {
+    "file": ""
+  },
+
+  "playground": {
+    "title": "Playground",
+    "components": [
+      { "title": "Component 01", "note": "Short description goes here.", "ratio": 1.5, "file": "" },
+      { "title": "Component 02", "note": "Short description goes here.", "ratio": 1.33, "file": "" },
+      { "title": "Component 03", "note": "Short description goes here.", "ratio": 1.6, "file": "" },
+      { "title": "Component 04", "note": "Short description goes here.", "ratio": 1.33, "file": "" },
+      { "title": "Component 05", "note": "Short description goes here.", "ratio": 1.5, "file": "" },
+      { "title": "Component 06", "note": "Short description goes here.", "ratio": 1.33, "file": "" },
+      { "title": "Component 07", "note": "Short description goes here.", "ratio": 1.6, "file": "" },
+      { "title": "Component 08", "note": "Short description goes here.", "ratio": 1.5, "file": "" },
+      { "title": "Component 09", "note": "Short description goes here.", "ratio": 1.33, "file": "" },
+      { "title": "Component 10", "note": "Short description goes here.", "ratio": 1.6, "file": "" },
+      { "title": "Component 11", "note": "Short description goes here.", "ratio": 1.33, "file": "" },
+      { "title": "Component 12", "note": "Short description goes here.", "ratio": 1.5, "file": "" },
+      { "title": "Component 13", "note": "Short description goes here.", "ratio": 1.33, "file": "" },
+      { "title": "Component 14", "note": "Short description goes here.", "ratio": 1.6, "file": "" }
+    ]
   }
 }

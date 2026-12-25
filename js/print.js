@@ -93,7 +93,7 @@ const RIBBON = [[1.0417, 1.0114, 4.5217], [2.06951, 2.019, 4.5217], [3.09731, 3.
 const unlit = Array.from({ length: 256 }, (_, i) => (i /= 255) <= .04045 ? i / 12.92 : ((i + .055) / 1.055) ** 2.4), lit = Uint8Array.from({ length: 4097 }, (_, i) => 255 * ((i /= 4096) <= .0031308 ? i * 12.92 : 1.055 * i ** (1 / 2.4) - .055) + .5);
 // How thread shows a flat colour in the scene's light, from Blender (blender/13_thread_colours.py): a 17 x 17 x 17 table.
 async function threads() {
-  const [c, x] = sheet(289, 17); x.drawImage(await image('shared/4/thread.png'), 0, 0); const d = x.getImageData(0, 0, 289, 17).data, table = Float32Array.from({ length: 289 * 17 * 3 }, (_, i) => unlit[d[(i / 3 | 0) * 4 + i % 3]]);
+  const [c, x] = sheet(289, 17); x.drawImage(await image('shared/5/thread.png'), 0, 0); const d = x.getImageData(0, 0, 289, 17).data, table = Float32Array.from({ length: 289 * 17 * 3 }, (_, i) => unlit[d[(i / 3 | 0) * 4 + i % 3]]);
   return (r, g, b, k) => { // blends the eight nearest entries
     r /= 15.9376; g /= 15.9376; b /= 15.9376; const R = r | 0, G = g | 0, B = b | 0, o = 3 * (289 * G + 17 * B + R) + k; r -= R; g -= G; b -= B;
     const line = i => table[i] * (1 - r) + table[i + 3] * r, tile = i => line(i) * (1 - g) + line(i + 867) * g; return tile(o) * (1 - b) + tile(o + 51) * b;
