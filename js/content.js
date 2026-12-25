@@ -25,7 +25,7 @@ export const form = {
   ],
   send: 'Send', sending: 'Sending...',
   thanks: 'Got it, {name}', next: "I'll read this and get back to you.",
-  failed: "That didn't send. Try again, or message me on LinkedIn.",
+  failed: "That didn't send. Check your connection and try again.",
 };
 
 export const formOn = !!form.sendTo || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // with no address yet, the card only shows on this computer

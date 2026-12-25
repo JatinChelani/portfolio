@@ -1,5 +1,5 @@
 // The card in the last section: three fields, sent to the address in content.js (see form/README.md).
-import { person, form, formOn } from './content.js';
+import { form, formOn } from './content.js';
 const $ = q => document.querySelector(q), el = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 
 if (formOn) {
@@ -15,7 +15,7 @@ if (formOn) {
   const send = el('button', { className: 'btn btn-ink', type: 'submit', textContent: form.send }), status = el('p', { className: 'status-line' }); status.setAttribute('role', 'status');
   const card = el('form', { className: 'fcard', noValidate: true }, ...fields.map(f => f.row), trap, el('div', { className: 'send-row' }, send, status)); card.setAttribute('aria-label', form.name);
   const row = $('.s-end .row'), reach = $('#reach'); row.before(card); $('.s-end').classList.add('has-form');
-  reach.textContent = 'Message me on LinkedIn'; reach.className = 'btn btn-line'; reach.href = person.linkedin; reach.target = '_blank'; reach.rel = 'noopener'; reach.setAttribute('aria-label', 'Message me on LinkedIn, opens in a new tab'); // always LinkedIn, even when person.email is filled in
+  reach.hidden = true; // the card is the way to reach out here; LinkedIn stays on the business card
 
   let busy = false;
   card.addEventListener('submit', async e => {
